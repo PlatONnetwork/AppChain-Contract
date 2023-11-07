@@ -1,22 +1,24 @@
 pragma solidity 0.8.19;
 
+import "Solidity-RLP/RLPReader.sol";
+
 interface ICheckpointManager {
     struct Checkpoint {
         uint256 epoch;
+      uint256 viewNumber;
         uint256 blockNumber;
         bytes32 eventRoot;
     }
 
     struct CheckpointMetadata {
         bytes32 blockHash;
-        uint256 blockRound;
+        uint256 blockIndex;
         bytes32 currentValidatorSetHash;
     }
 
     struct Validator {
         address _address;
         uint256[4] blsKey;
-        uint256 votingPower;
     }
 
     function submit(
@@ -39,5 +41,7 @@ contract CheckpointManager is ICheckpointManager {
         Validator[] calldata newValidatorSet,
         uint256 leafIndex,
         bytes32[] calldata proorf
-    ) external {}
+    ) external {
+
+    }
 }
