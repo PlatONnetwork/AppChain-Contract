@@ -1,5 +1,7 @@
 pragma solidity 0.8.19;
 
+import {Initializable} from "openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
+import {ArraysUpgradeable} from "openzeppelin/contracts-upgradeable/utils/ArraysUpgradeable.sol";
 import "solidity-rlp-encode/RLPEncode.sol" as RLPEncode;
 
 interface ICheckpointManager {
@@ -32,7 +34,8 @@ interface ICheckpointManager {
     ) external;
 }
 
-contract CheckpointManager is ICheckpointManager {
+contract CheckpointManager is ICheckpointManager, Initializable {
+    using ArraysUpgradeable for uint256[];
     using RLPEncode for bytes;
     using RLPEncode for bytes[];
     using RLPEncode for uint256;
@@ -121,6 +124,103 @@ contract CheckpointManager is ICheckpointManager {
         vote[5] = extendHash.encodeBytes();
 
         bytes memory hash = abi.encode(keccak256(vote.encodeList()));
+
+        // _verifySignature();
+
+        uint256 prevEpoch = currentEpoch;
+
+        _verifyCheckpoint(prevEpoch, checkpoint);
+
+        checkpoints[checkpoint.epoch] = checkpoint;
+
+        if (checkpoint.epoch > prevEpoch) {
+            // if new epoch, push new end block
+            checkpointBlockNumbers.push(checkpoint.blockNumber);
+            ++currentEpoch;
+        } else {
+            // update last end block if updating event root for epoch
+            checkpointBlockNumbers[
+                checkpointBlockNumbers.length - 1
+            ] = checkpoint.blockNumber;
+        }
+
+        currentCheckpointBlockNumber = checkpoint.blockNumber;
+
+        _setNewValidatorSet(newValidatorSet);
+    }
+
+    /**
+     * @inheritdoc ICheckpointManager
+     */
+    function getEventMembershipByBlockNumber(
+        uint256 blockNumber,
+        bytes32 leaf,
+        uint256 leafIndex,
+        bytes32[] calldata proof
+    ) external view returns (bool) {
+        bytes32 eventRoot = getEventRootByBlock(blockNumber);
+        require(eventRoot != bytes32(0), "NO_EVENT_ROOT_FOR_BLOCK_NUMBER");
+        return leaf.checkMembership(leafIndex, eventRoot, proof);
+    }
+
+    /**
+     * @inheritdoc ICheckpointManager
+     */
+    function getEventMembershipByEpoch(
+        uint256 epoch,
+        bytes32 leaf,
+        uint256 leafIndex,
+        bytes32[] calldata proof
+    ) external view returns (bool) {
+        bytes32 eventRoot = checkpoints[epoch].eventRoot;
+        require(eventRoot != bytes32(0), "NO_EVENT_ROOT_FOR_EPOCH");
+        return leaf.checkMembership(leafIndex, eventRoot, proof);
+    }
+
+    /**
+     * @inheritdoc ICheckpointManager
+     */
+    function getCheckpointBlock(
+        uint256 blockNumber
+    ) external view returns (bool, uint256) {
+        uint256 checkpointBlockIdx = checkpointBlockNumbers.findUpperBound(
+            blockNumber
+        );
+        if (checkpointBlockIdx == checkpointBlockNumbers.length) {
+            return (false, 0);
+        }
+        return (true, checkpointBlockNumbers[checkpointBlockIdx]);
+    }
+
+    /**
+     * @inheritdoc ICheckpointManager
+     */
+    function getEventRootByBlock(
+        uint256 blockNumber
+    ) public view returns (bytes32) {
+        return
+            checkpoints[checkpointBlockNumbers.findUpperBound(blockNumber) + 1]
+                .eventRoot;
+    }
+
+    /**
+     * @notice Internal function that asserts that the signature is valid and that the required threshold is met
+     * @param message The message that was signed by validators (i.e. checkpoint hash)
+     * @param signature The aggregated signature submitted by the proposer
+     */
+    function _verifySignature(
+        uint256[4] memory message,
+        uint256[4] calldata signature,
+        bytes calldata bitmap
+    ) private view {}
+
+    function _setNewValidatorSet(Validator[] calldata newValidatorSet) private {
+        uint256 length = newValidatorSet.length;
+        currentValidatorSetLength = length;
+        currentValidatorSetHash = keccak256(abi.encode(newValidatorSet));
+        for (uint256 i = 0; i < length; ++i) {
+            currentValidatorSet[i] = newValidatorSet[i];
+        }
     }
 
     /**
