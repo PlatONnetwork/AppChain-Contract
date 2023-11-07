@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.19;
+
+import "@openzeppelin-upgradeable/contracts/access/Ownable2StepUpgradeable.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import "./ChildChainManager.sol";
+import "../../interfaces/common/IStateSender.sol";
+import "../../interfaces/rootchain/staking/ICustomChildChainManager.sol";
+import "../../interfaces/rootchain/IChildChainHelper.sol";
+
+contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgradeable, ChildChainManager {
+    using SafeERC20 for IERC20;
+    using GenesisLib for GenesisSet;
+
+    bytes32 private constant _STAKE_SIG = keccak256("STAKE");
+    bytes32 private constant _UNSTAKE_SIG = keccak256("UNSTAKE");
+    bytes32 private constant _SLASH_SIG = keccak256("SLASH");
+
+    IStateSender private _stateSender;
+    IERC20 private _token;
+    address private _childStakeModule; // StakeModule address on ChildChain
+    address private _childChainHelper;
+
+    bytes32 public domain;
+
+    GenesisSet private _genesis;
+    mapping(address => Validator) public validators;
+
+    modifier onlyValidator(address validator) {
+        if (!validators[validator].isActive) revert Unauthorized("VALIDATOR");
+        _;
+    }
+
+    function initialize(
+        address newStakeManager,
+        address newStateSender,
+        address newToken,
+        address newChildValidatorSet,
+        address newChildChainHelper,
+        string memory newDomain
+    ) public initializer {
+        require(
+            newStakeManager != address(0) && newStateSender != address(0) && newToken != address(0)
+                && newChildValidatorSet != address(0) && newChildChainHelper != address(0) && bytes(newDomain).length != 0,
+            "CustomChildChainManager: INVALID_INITIALIZE_INPUT"
+        );
+        __ChildChainManager_init(newStakeManager);
+        _stateSender = IStateSender(newStateSender);
+        _token = IERC20(newToken);
+        _childStakeModule = newChildValidatorSet;
+        _childChainHelper = newChildChainHelper;
+        domain = keccak256(abi.encodePacked(newDomain));
+        __Ownable2Step_init();
+    }
+
+    /**
+     * @inheritdoc ICustomChildChainManager
+     */
+    function finalizeGenesis() external onlyOwner {
+        // calling the library directly once fixes the coverage issue
+        // https://github.com/foundry-rs/foundry/issues/4854#issuecomment-1528897219
+        GenesisLib.finalize(_genesis);
+        emit GenesisFinalized(_genesis.set().length);
+    }
+
+    /**
+     * @inheritdoc ICustomChildChainManager
+     */
+    function enableStaking() external onlyOwner {
+        _genesis.enableStaking();
+        emit StakingEnabled();
+    }
+
+    /**
+     * @inheritdoc ICustomChildChainManager
+     */
+    function withdrawSlashedStake(address to) external onlyOwner {
+        uint256 balance = _token.balanceOf(address(this));
+        _token.safeTransfer(to, balance);
+    }
+
+    /**
+     * @inheritdoc ICustomChildChainManager
+     */
+    function onL2StateReceive(uint256, /*id*/ address sender, bytes calldata data) external {
+        if (msg.sender != _childChainHelper || sender != _childStakeModule) revert Unauthorized("_childChainHelper");
+        if (bytes32(data[:32]) == _UNSTAKE_SIG) {
+            (address validator, uint256 amount) = abi.decode(data[32:], (address, uint256));
+            _unstake(validator, amount);
+        } else if (bytes32(data[:32]) == _SLASH_SIG) {
+            (, address[] memory validatorsToSlash, uint256 slashingPercentage, uint256 slashIncentivePercentage) =
+                abi.decode(data, (bytes32, address[], uint256, uint256));
+            _slash(id, validatorsToSlash, slashingPercentage, slashIncentivePercentage);
+        }
+    }
+
+    /**
+     * @inheritdoc ICustomChildChainManager
+     */
+    function genesisSet() external view returns (GenesisValidator[] memory) {
+        return _genesis.set();
+    }
+
+    /**
+     *
+     * @inheritdoc ICustomChildChainManager
+     */
+    function getValidator(address validator_) external view returns (Validator memory) {
+        return validators[validator_];
+    }
+
+    function _onStake(address validator, uint256 amount) internal override onlyValidator(validator) {
+        if (_genesis.gatheringGenesisValidators()) {
+            _genesis.insert(validator, amount);
+        } else if (_genesis.completed()) {
+            _stateSender.syncState(_childStakeModule, abi.encode(_STAKE_SIG, validator, amount));
+        } else {
+            revert Unauthorized("Wait for genesis");
+        }
+    }
+
+    function _unstake(address validator, uint256 amount) internal {
+        // slither-disable-next-line reentrancy-benign,reentrancy-events
+        _stakeManager.releaseStakeOf(validator, amount);
+        _removeIfValidatorUnstaked(validator);
+    }
+
+    function _slash(
+        uint256 childChainEventId,
+        address[] memory validatorsToSlash,
+        uint256 slashingPercentage,
+        uint256 slashIncentivePercentage
+    ) internal {
+        uint256 length = validatorsToSlash.length;
+        uint256 totalSlashedAmount;
+        for (uint256 i = 0; i < length;) {
+            uint256 slashedAmount = (_stakeManager.stakeOf(validatorsToSlash[i], id) * slashingPercentage) / 100;
+            // slither-disable-next-line reentrancy-benign,reentrancy-events,reentrancy-no-eth
+            _stakeManager.slashStakeOf(validatorsToSlash[i], slashedAmount);
+            _removeIfValidatorUnstaked(validatorsToSlash[i]);
+            totalSlashedAmount += slashedAmount;
+            unchecked {
+                ++i;
+            }
+        }
+
+        // contract will always have enough balance since slashStakeOf returns entire slashed amount
+        uint256 rewardAmount = (totalSlashedAmount * slashIncentivePercentage) / 100;
+        _token.safeTransfer(IChildChainHelper(_childChainHelper).caller(), rewardAmount);
+
+        // complete slashing on child chain
+        _stateSender.syncState(
+            _childStakeModule, abi.encode(_SLASH_SIG, childChainEventId, validatorsToSlash, slashingPercentage)
+        );
+    }
+
+    // function _addToWhitelist(address validator) internal {
+    //     validators[validator].isWhitelisted = true;
+    //     emit AddedToWhitelist(validator);
+    // }
+
+    // function _removeFromWhitelist(address validator) internal {
+    //     validators[validator].isWhitelisted = false;
+    //     emit RemovedFromWhitelist(validator);
+    // }
+
+    function _removeIfValidatorUnstaked(address validator) internal {
+        if (_stakeManager.stakeOf(validator, id) == 0) {
+            validators[validator].isActive = false;
+            emit ValidatorDeactivated(validator);
+        }
+    }
+
+    // slither-disable-next-line unused-state,naming-convention
+    uint256[50] private __gap;
+}

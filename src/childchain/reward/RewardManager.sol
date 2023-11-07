@@ -3,12 +3,11 @@ pragma solidity 0.8.19;
 import "@openzeppelin-upgradeable/contracts/proxy/utils/Initializable.sol";
 import "@openzeppelin-upgradeable/contracts/token/ERC20/IERC20Upgradeable.sol";
 import "@openzeppelin-upgradeable/contracts/token/ERC20/utils/SafeERC20Upgradeable.sol";
-import "../System.sol";
-import "../../interfaces/child/validator/IRewardPool.sol";
+import "../../interfaces/childchain/reward/IRewardManager.sol";
 
-import {NetworkParams} from "contracts/child/NetworkParams.sol";
+import {NetworkParams} from "../NetworkParams.sol";
 
-contract RewardPool is IRewardPool, System, Initializable {
+contract RewardManager is IRewardManager, Initializable {
     using SafeERC20Upgradeable for IERC20Upgradeable;
 
     IERC20Upgradeable public rewardToken;
