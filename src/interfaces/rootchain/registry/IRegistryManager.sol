@@ -1,0 +1,35 @@
+pragma solidity 0.8.19;
+
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+
+struct RegistryInit {
+    address token;
+    address stateSender;
+    address checkpointManager;
+    address childChainHelper;
+    address childChainManager;
+    address stakeManager;
+    address depositManager;
+}
+
+interface IRegistryManager {
+    event RegistryFactorySet(address _factory);
+
+    function registerChildChain(RegistryInit calldata init) external;
+
+    function getStateSender(uint256 id) external view returns (address);
+
+    function getCheckpointManager(uint256 id) external view returns (address);
+
+    function getChildChainHelper(uint256 id) external view returns (address);
+
+    function getChildChainManager(uint256 id) external view returns (address);
+
+    function getStakeManager(uint256 id) external view returns (address);
+
+    function getDepositManager(uint256 id) external view returns (address);
+
+    function tokenOf(uint256 id) external view returns (IERC20);
+
+    function tokenizeOf(address token) external view returns (bool);
+}

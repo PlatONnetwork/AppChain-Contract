@@ -5,42 +5,40 @@ import {Initializable} from "@openzeppelin-upgradeable/contracts/proxy/utils/Ini
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IStakeManager} from "../../interfaces/rootchain/staking/IStakeManager.sol";
-import {StakeManagerChildData} from "./StakeManagerChildData.sol";
+import {ValidatorStake} from "../../interfaces/rootchain/staking/IStakeManager.sol";
+// import {StakeManagerChildData} from "./StakeManagerChildData.sol";
 import {StakeManagerStakingData} from "./StakeManagerStakingData.sol";
+import {IRegistryManager} from "../../interfaces/rootchain/registry/IRegistryManager.sol";
+import {RegistryManager} from "../registry/RegistryManager.sol";
+import {ValidatorShareFactory} from "./ValidatorShareFactory.sol";
 import {ValidatorShareFactory} from "./ValidatorShareFactory.sol";
 import {UtilLib} from "../../lib/UtilLib.sol";
 
-contract StakeManager is IStakeManager, Initializable, StakeManagerChildData, StakeManagerStakingData {
+contract StakeManager is IStakeManager, Initializable, StakeManagerStakingData {
     using SafeERC20 for IERC20;
+    using UtilLib for bytes;
 
-    IERC20 public _stakingToken;
-    address public _validatorShareLogic;
+    address public registryManager;
+    address public validatorShareLogic;
     ValidatorShareFactory public validatorShareFactory;
 
-    function initialize(address newStakingToken) public initializer {
-        _stakingToken = IERC20(newStakingToken);
+    function initialize(address _registryManager, address _validatorShare, address _validatorShareFactory)
+        public
+        initializer
+    {
+        registryManager = _registryManager;
+        validatorShareLogic = _validatorShare;
+        validatorShareFactory = _validatorShareFactory;
     }
 
     /**
      * @inheritdoc IStakeManager
      */
-    function registerChildChain(address manager, address stakingToken) external returns (uint256 id) {
-        require(_ids[manager] == 0, "StakeManager: CHILD_CHAIN_MANAGER_ALREADY_SET");
-        require(!_tokenize[stakingToken], "StakeManager: TOKEN_ALREADY_SET");
-        id = _registerChild(manager, stakingToken);
-        IChildChainManager(manager).onInit(id);
-        // slither-disable-next-line reentrancy-events
-        emit ChildChainManagerRegistered(id, manager);
-    }
-
-    /**
-     * @inheritdoc IStakeManager
-     */
-    function stakeFor(uint256 id, ValidatorStake calldata stake, string calldata desc) external {
+    function stakeFor(ValidatorStake calldata stake, string calldata desc) external {
         require(id != 0 && id <= _counter, "StakeManager: INVALID_ID");
         // slither-disable-next-line reentrancy-benign,reentrancy-events
-        _tokenOf(id).safeTransferFrom(msg.sender, address(this), amount);
-        address validator = UtilLib._getSignerFromPubKey(stake.signerKey);
+        IRegistryManager(registryManager).tokenOf(id).safeTransferFrom(msg.sender, address(this), amount);
+        address validator = (stake.signerKey)._getSignerFromPubKey();
         _addStake(validator, id, amount);
         IChildChainManager manager = managerOf(id);
         manager.onStake(msg.sender, amount);
@@ -48,41 +46,80 @@ contract StakeManager is IStakeManager, Initializable, StakeManagerChildData, St
         emit StakeAdded(id, validator, msg.sender, amount);
     }
 
+    // @todo delegation()
+
     /**
      * @inheritdoc IStakeManager
      */
     function releaseStakeOf(address validator, uint256 amount) external {
-        uint256 id = idFor(msg.sender);
+        uint256 id = idFor(msg.sender); // only CustomChildChainManager call
         _removeStake(validator, id, amount);
         // slither-disable-next-line reentrancy-events
-        emit StakeRemoved(id, validator, amount);
+        emit StakeRemoved(id, validator, msg.sender, amount);
     }
 
     /**
      * @inheritdoc IStakeManager
      */
-    function withdrawStake(address to, uint256 amount) external {
-        _withdrawStake(msg.sender, to, amount);
+    function releaseDelegationOf(address validator, uint256 amount) external {
+        uint256 id = idFor(msg.sender); // only CustomChildChainManager call
+        _removeDelegation(validator, id, amount);
+        // slither-disable-next-line reentrancy-events
+        emit DelegationRemoved(id, validator, msg.sender, amount);
+    }
+
+    /**
+     * @inheritdoc IStakeManager
+     */
+    function withdrawStake(address validator, address to, uint256 id, uint256 amount) external {
+        _withdrawStake(validator, to, id, amount);
+    }
+
+    /**
+     * @inheritdoc IStakeManager
+     */
+    function withdrawDelegation(address validator, address to, uint256 id, uint256 amount) external {
+        _withdrawDelegation(validator, to, id, amount);
     }
 
     /**
      * @inheritdoc IStakeManager
      */
     function slashStakeOf(address validator, uint256 amount) external {
-        uint256 id = idFor(msg.sender);
+        uint256 id = idFor(msg.sender); // only CustomChildChainManager call
         uint256 stake = _stakeOf(validator, id);
         if (amount > stake) amount = stake;
         _removeStake(validator, id, stake);
-        _withdrawStake(validator, msg.sender, amount);
+        _withdrawStake(validator, msg.sender, id, amount);
         emit StakeRemoved(id, validator, stake);
-        emit ValidatorSlashed(id, validator, amount);
+        emit ValidatorStakeSlashed(id, validator, amount);
     }
 
     /**
      * @inheritdoc IStakeManager
      */
-    function withdrawableStake(address validator) external view returns (uint256 amount) {
-        amount = _withdrawableStakeOf(validator);
+    function slashDelegationOf(address validator, uint256 amount) external {
+        uint256 id = idFor(msg.sender); // only CustomChildChainManager call
+        uint256 delegation = _delegationOf(validator, id);
+        if (amount > delegation) amount = delegation;
+        _removeDelegation(validator, id, delegation);
+        _withdrawDelegation(validator, msg.sender, id, amount);
+        emit DelegationRemoved(id, validator, stake);
+        emit ValidatorDelegationSlashed(id, validator, amount);
+    }
+
+    /**
+     * @inheritdoc IStakeManager
+     */
+    function withdrawableStake(address validator, uint256 id) external view returns (uint256 amount) {
+        amount = _withdrawableStakeOf(validator, id);
+    }
+
+    /**
+     * @inheritdoc IStakeManager
+     */
+    function withdrawableDelegation(address validator, uint256 id) external view returns (uint256 amount) {
+        amount = _withdrawableDelegationOf(validator);
     }
 
     /**
@@ -99,12 +136,12 @@ contract StakeManager is IStakeManager, Initializable, StakeManagerChildData, St
         amount = _totalStakeOfChild(id);
     }
 
-    /**
-     * @inheritdoc IStakeManager
-     */
-    function totalStakeOf(address validator) external view returns (uint256 amount) {
-        amount = _totalStakeOf(validator);
-    }
+    // /**
+    //  * @inheritdoc IStakeManager
+    //  */
+    // function totalStakeOf(address validator) external view returns (uint256 amount) {
+    //     amount = _totalStakeOf(validator);
+    // }
 
     /**
      * @inheritdoc IStakeManager
@@ -127,11 +164,19 @@ contract StakeManager is IStakeManager, Initializable, StakeManagerChildData, St
         id = _idFor(manager);
     }
 
-    function _withdrawStake(address validator, address to, uint256 amount) private {
-        _withdrawStake(validator, amount);
+    function _withdrawStake(address validator, address to, uint256 id, uint256 amount) private {
+        _withdrawStake(validator, id, amount);
         // slither-disable-next-line reentrancy-events
-        _stakingToken.safeTransfer(to, amount);
+        IRegistryManager(registryManager).tokenOf(id).safeTransfer(to, amount);
         emit StakeWithdrawn(validator, to, amount);
+    }
+
+    /* onlyDelegation */
+    function _withdrawDelegation(address validator, address to, uint256 id, uint256 amount) private {
+        _withdrawDelegation(validator, id, amount);
+        // slither-disable-next-line reentrancy-events
+        IRegistryManager(registryManager).tokenOf(id).safeTransfer(to, amount);
+        emit DelegationWithdrawn(validator, to, amount);
     }
 
     // slither-disable-next-line unused-state,naming-convention

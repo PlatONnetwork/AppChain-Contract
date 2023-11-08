@@ -1,7 +1,7 @@
 pragma solidity 0.8.19;
 
 library UtilLib {
-    function _getSignerFromPubKey(bytes memory pubKey) private view returns (address) {
+    function _getSignerFromPubKey(bytes memory pubKey) internal view returns (address) {
         require(pubKey.length == 64, "not pubKey");
         address signer = address(uint160(uint256(keccak256(pubKey))));
         return signer;

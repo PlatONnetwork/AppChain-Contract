@@ -14,9 +14,10 @@ enum GenesisStatus {
 }
 
 struct GenesisValidator {
-    address benefit;
+    address validator; // maybe equals pubKey.signer
+    address benefit; // address of the benefit
     uint256 initialStake;
-    bytes signerKey; // ecdsa keySize: 64 bytes
+    bytes pubKey; // ecdsa keySize: 64 bytes
     bytes blsKey; // bls keySize: 48 bytes
 }
 
@@ -31,32 +32,18 @@ library GenesisLib {
     /**
      * @notice inserts a validator into the genesis set
      * @param self GenesisSet struct
-     * @param benefit address of the benefit
-     * @param stake amount to add to the validators genesis stake
-     * @param pubKey ecdsa pubKey of node, using to signature blocks
-     * @param blsKey bls pubKey of node, using to signature consensus message
+     * @param v validator info
      */
-    function insert(
-        GenesisSet storage self,
-        address benefit,
-        uint256 stake,
-        bytes calldata pubKey,
-        bytes calldata blsKey
-    ) internal {
+    function insert(GenesisSet storage self, GenesisValidator calldata v) internal {
         assert(self.status == GenesisStatus.NOT_STARTED);
-        address validator = UtilLib._getSignerFromPubKey(pubKey);
-        uint256 index = self.indices[validator];
+        uint256 index = self.indices[v.validator];
         if (index == 0) {
             // insert into set
             // use index starting with 1, 0 is empty by default
             index = self.genesisValidators.length + 1;
-            self.indices[validator] = index;
-            self.genesisValidators.push(GenesisValidator(benefit, stake, pubKey, blsKey));
+            self.indices[v.validator] = index;
+            self.genesisValidators.push(v);
         } else {
-            // update values
-            GenesisValidator storage genesisValidator = self.genesisValidators[_indexOf(self, validator)];
-            genesisValidator.initialStake += stake;
-
             revert("validator already exists");
         }
     }
@@ -64,30 +51,20 @@ library GenesisLib {
     /**
      * @notice inserts a validator into the genesis set
      * @param self GenesisSet struct
-     * @param benefit address of the benefit
-     * @param stake amount to add to the validators genesis stake
-     * @param pubKey ecdsa pubKey of node, using to signature blocks
-     * @param blsKey bls pubKey of node, using to signature consensus message
+     * @param v validator info
      */
-    function update(
-        GenesisSet storage self,
-        address benefit,
-        uint256 stake,
-        bytes calldata pubKey,
-        bytes calldata blsKey
-    ) internal {
+    function update(GenesisSet storage self, GenesisValidator calldata v) internal {
         assert(self.status == GenesisStatus.NOT_STARTED);
-        address validator = UtilLib._getSignerFromPubKey(pubKey);
-        uint256 index = self.indices[validator];
+        uint256 index = self.indices[v.validator];
         if (index == 0) {
             revert("not found validator");
         } else {
             // update values
-            GenesisValidator storage genesisValidator = self.genesisValidators[_indexOf(self, validator)];
-            genesisValidator.benefit = benefit;
-            genesisValidator.initialStake += stake;
-            genesisValidator.signerKey = pubKey;
-            genesisValidator.blsKey = blsKey;
+            GenesisValidator storage genesisValidator = self.genesisValidators[_indexOf(self, v.validator)];
+            genesisValidator.benefit = v.benefit;
+            genesisValidator.initialStake += v.initialStake;
+            genesisValidator.pubKey = v.pubKey;
+            genesisValidator.blsKey = v.blsKey;
         }
     }
 

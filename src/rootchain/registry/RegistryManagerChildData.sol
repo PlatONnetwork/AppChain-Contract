@@ -1,0 +1,144 @@
+pragma solidity 0.8.19;
+
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {RegistryInit} from "../../interfaces/rootchain/registry/IRegistryManager.sol";
+
+/**
+ * @title RegistryManagerChildData
+ * @notice Holds data to allow look-up between child chain manager contract address and child chain id.
+ * Note It is upgradeable.
+ */
+abstract contract RegistryManagerChildData {
+    bytes32 private constant _STATE_SENDER = keccak256("stateSender");
+    bytes32 private constant _CHECKPOINT_MANAGER = keccak256("checkpointManager");
+    bytes32 private constant _CHILD_CHAIN_HELPER = keccak256("childChainHelper");
+    bytes32 private constant _CHILD_CHAIN_MANAGER = keccak256("childChainManager");
+    bytes32 private constant _STAKE_MANAGER = keccak256("stakeManager");
+    bytes32 private constant _DEPOSIT_MANAGER = keccak256("depositManager");
+
+    event ContractAdded(bytes32 indexed key, uint256 id, address _contract);
+
+    // Highest child chain id allocated thus far. Child chain id 0x00 is an invalid id.
+    uint256 internal _counter;
+    // KEY => child chain id => contract address
+    mapping(bytes32 => mapping(uint256 => address)) internal _contracts;
+    // child chain contract address to child chain id.
+    mapping(address => uint256) internal _ids;
+    // child chain contract address to contract role.
+    mapping(address => bytes32) _roles;
+    // child chain id => child chain token
+    mapping(uint256 => IERC20) internal _tokens;
+    // token => bool
+    mapping(address => bool) internal _tokenize;
+
+    /**
+     * @notice Register a child chain manager contract and allocate a child chain id.
+     * @param manager Child chain manager contract address.
+     * @return id Child chain id allocated for the child chain.
+     */
+    function _registerChildChain(RegistryInit memory init) internal returns (uint256 id) {
+        require(token != address(0), "RegistryManagerChildData: INVALID_TOKEN_ADDRESS");
+        unchecked {
+            id = ++_counter;
+        }
+        _tokens[id] = IERC20(init.token);
+        _tokenize[init.token] = true;
+        _setChildChainContract(_STATE_SENDER, id, init.stateSender);
+        _setChildChainContract(_CHECKPOINT_MANAGER, id, init.checkpointManager);
+        _setChildChainContract(_CHILD_CHAIN_HELPER, id, init.childChainHelper);
+        _setChildChainContract(_CHILD_CHAIN_MANAGER, id, init.childChainManager);
+        _setChildChainContract(_STAKE_MANAGER, id, init.stakeManager);
+        _setChildChainContract(_DEPOSIT_MANAGER, id, init.depositManager);
+    }
+
+    function _setChildChainContract(bytes32 _key, uint256 _id, address _address) internal {
+        _contracts[_key][id] = _address;
+        _ids[_address] = id;
+        _roles[_address] = _key;
+
+        emit ContractAdded(_key, _id, _address);
+    }
+
+    /**
+     * @notice Get the state sender that corresponds to a child chain id.
+     * @param id Child chain id.
+     * @return sender State sender contract address.
+     */
+    function _stateSenderOf(uint256 id) internal view returns (address sender) {
+        sender = _contracts[_STATE_SENDER][id];
+        require(sender != address(0), "RegistryManagerChildData: INVALID_ID");
+    }
+
+    /**
+     * @notice Get the checkpoint manager that corresponds to a child chain id.
+     * @param id Child chain id.
+     * @return manager Child chain manager contract address.
+     */
+    function _checkpointManagerOf(uint256 id) internal view returns (address manager) {
+        manager = _contracts[_CHECKPOINT_MANAGER][id];
+        require(manager != address(0), "RegistryManagerChildData: INVALID_ID");
+    }
+
+    /**
+     * @notice Get the child chain helper that corresponds to a child chain id.
+     * @param id Child chain id.
+     * @return helper Child chain helper contract address.
+     */
+    function _childChainHelperOf(uint256 id) internal view returns (address helper) {
+        helper = _contracts[_CHILD_CHAIN_HELPER][id];
+        require(helper != address(0), "RegistryManagerChildData: INVALID_ID");
+    }
+
+    /**
+     * @notice Get the child chain manager that corresponds to a child chain id.
+     * @param id Child chain id.
+     * @return manager Child chain manager contract address.
+     */
+    function _childChainManagerOf(uint256 id) internal view returns (address manager) {
+        manager = _contracts[_CHILD_CHAIN_MANAGER][id];
+        require(manager != address(0), "RegistryManagerChildData: INVALID_ID");
+    }
+
+    /**
+     * @notice Get the staking manager that corresponds to a child chain id.
+     * @param id Child chain id.
+     * @return manager Staking manager contract address.
+     */
+    function _stakeManagerOf(uint256 id) internal view returns (address manager) {
+        manager = _contracts[_STAKE_MANAGER][id];
+        require(manager != address(0), "RegistryManagerChildData: INVALID_ID");
+    }
+
+    /**
+     * @notice Get the deposit manager that corresponds to a child chain id.
+     * @param id Child chain id.
+     * @return manager Deposit manager contract address.
+     */
+    function _depositManagerOf(uint256 id) internal view returns (address manager) {
+        manager = _contracts[_DEPOSIT_MANAGER][id];
+        require(manager != address(0), "RegistryManagerChildData: INVALID_ID");
+    }
+
+    /**
+     * @notice Get the child chain id that corresponds to a child chain manager contract.
+     * @param _contract Child chain contract address.
+     * @return id Child chain id.
+     */
+    function _idFor(address _contract) internal view returns (uint256 id) {
+        id = _ids[_contract];
+        require(id != 0, "RegistryManagerChildData: INVALID_CONTRACT");
+    }
+
+    function _tokenOf(uint256 id) internal view returns (IERC20 token) {
+        token = _tokens[id];
+        require(address(token) != address(0), "RegistryManagerChildData: INVALID_ID");
+    }
+
+    function _tokenizeOf(address token) internal view returns (bool) {
+        return _tokenize[token];
+    }
+
+    // Storage gap
+    // slither-disable-next-line unused-state,naming-convention
+    uint256[50] private __gap;
+}

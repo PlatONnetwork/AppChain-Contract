@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.19;
 
-import "@openzeppelin-upgradeable/contracts/access/Ownable2StepUpgradeable.sol";
-import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import "./ChildChainManager.sol";
-import "../../interfaces/common/IStateSender.sol";
-import "../../interfaces/rootchain/staking/ICustomChildChainManager.sol";
-import "../../interfaces/rootchain/IChildChainHelper.sol";
+import {Ownable2StepUpgradeable} from "@openzeppelin-upgradeable/contracts/access/Ownable2StepUpgradeable.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {ChildChainManager} from "./ChildChainManager.sol";
+import {IStateSender} from "../../interfaces/common/IStateSender.sol";
+import {ICustomChildChainManager} from "../../interfaces/rootchain/staking/ICustomChildChainManager.sol";
+import {IChildChainHelper} from "../../interfaces/rootchain/IChildChainHelper.sol";
 
 contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgradeable, ChildChainManager {
     using SafeERC20 for IERC20;
@@ -110,11 +110,20 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         return validators[validator_];
     }
 
-    function _onStake(address validator, uint256 amount) internal override onlyValidator(validator) {
+    function _onStake(
+        address validator,
+        uint256 amount,
+        string calldata desc,
+        address benefit,
+        bytes calldata pubKey,
+        bytes calldata blsKey
+    ) internal override onlyValidator(validator) {
         if (_genesis.gatheringGenesisValidators()) {
-            _genesis.insert(validator, amount);
+            _genesis.insert(GenesisValidator(validator, benefit, amount, pubKey, blsKey));
         } else if (_genesis.completed()) {
-            _stateSender.syncState(_childStakeModule, abi.encode(_STAKE_SIG, validator, amount));
+            _stateSender.syncState(
+                _childStakeModule, abi.encode(_STAKE_SIG, validator, amount, desc, benefit, pubKey, blsKey)
+            );
         } else {
             revert Unauthorized("Wait for genesis");
         }
@@ -125,6 +134,8 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         _stakeManager.releaseStakeOf(validator, amount);
         _removeIfValidatorUnstaked(validator);
     }
+
+    // @todo _undelegation()
 
     function _slash(
         uint256 childChainEventId,
@@ -154,16 +165,6 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
             _childStakeModule, abi.encode(_SLASH_SIG, childChainEventId, validatorsToSlash, slashingPercentage)
         );
     }
-
-    // function _addToWhitelist(address validator) internal {
-    //     validators[validator].isWhitelisted = true;
-    //     emit AddedToWhitelist(validator);
-    // }
-
-    // function _removeFromWhitelist(address validator) internal {
-    //     validators[validator].isWhitelisted = false;
-    //     emit RemovedFromWhitelist(validator);
-    // }
 
     function _removeIfValidatorUnstaked(address validator) internal {
         if (_stakeManager.stakeOf(validator, id) == 0) {
