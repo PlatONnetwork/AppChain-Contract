@@ -8,3 +8,4 @@ openzeppelin/contracts-upgradeable/=lib/openzeppelin-contracts-upgradeable/contr
 openzeppelin-contracts/=lib/openzeppelin-contracts-upgradeable/lib/openzeppelin-contracts/
 solidity-rlp-encode/=lib/solidity-rlp-encode/contracts/
 bls12/=lib/b12-sol/contracts/
+openzeppelin/contracts/=lib/openzeppelin-contracts/contracts

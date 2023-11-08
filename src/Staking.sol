@@ -1,7 +1,7 @@
 pragma solidity 0.8.19;
 
 import {Initializable} from "openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
-import {ArraysUpgradeable} from "openzeppelin/contracts-upgradeable/utils/ArraysUpgradeable.sol";
+import {Arrays} from "openzeppelin/contracts/utils/Arrays.sol";
 import "solidity-rlp-encode/RLPEncode.sol" as RLPEncode;
 
 interface ICheckpointManager {
@@ -35,7 +35,7 @@ interface ICheckpointManager {
 }
 
 contract CheckpointManager is ICheckpointManager, Initializable {
-    using ArraysUpgradeable for uint256[];
+    using Arrays for uint256[];
     using RLPEncode for bytes;
     using RLPEncode for bytes[];
     using RLPEncode for uint256;
