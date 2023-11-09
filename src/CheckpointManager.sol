@@ -1,3 +1,4 @@
+
 pragma solidity ^0.8.20;
 
 import {Initializable} from "openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
@@ -8,16 +9,16 @@ import {BLS} from "./BLS.sol";
 
 interface ICheckpointManager {
     struct Checkpoint {
-        uint256 epoch;
-        uint256 viewNumber;
-        uint256 blockNumber;
+        uint64 epoch;
+        uint64 viewNumber;
+        uint64 blockNumber;
         bytes32 eventRoot;
         bytes32 extendRoot;
     }
 
     struct CheckpointMetadata {
         bytes32 blockHash;
-        uint256 blockIndex;
+        uint32 blockIndex;
         bytes32 currentValidatorSetHash;
     }
 
@@ -93,10 +94,10 @@ contract CheckpointManager is ICheckpointManager, Initializable {
 
         bytes32 nextValidatorSetHash = keccak256(abi.encode(newValidatorSet));
         bytes[] memory checkpointData = new bytes[](8);
-        checkpointData[0] = checkpoint.epoch.encodeUint();
-        checkpointData[1] = checkpoint.viewNumber.encodeUint();
-        checkpointData[2] = checkpointMetadata.blockIndex.encodeUint();
-        checkpointData[3] = checkpoint.blockNumber.encodeUint();
+        checkpointData[0] = uint256(checkpoint.epoch).encodeUint();
+        checkpointData[1] = uint256(checkpoint.viewNumber).encodeUint();
+        checkpointData[2] = uint256(checkpointMetadata.blockIndex).encodeUint();
+        checkpointData[3] = uint256(checkpoint.blockNumber).encodeUint();
         checkpointData[4] = abi.encodePacked(checkpointMetadata.blockHash).encodeBytes();
         checkpointData[5] = abi.encodePacked(checkpointMetadata.currentValidatorSetHash).encodeBytes();
         checkpointData[6] = abi.encodePacked(nextValidatorSetHash).encodeBytes();
@@ -107,11 +108,11 @@ contract CheckpointManager is ICheckpointManager, Initializable {
         require(isMember, "INVALID_EXTEND_ROOT");
 
         bytes[] memory vote = new bytes[](6);
-        vote[0] = checkpoint.epoch.encodeUint();
-        vote[1] = checkpoint.viewNumber.encodeUint();
+        vote[0] = uint256(checkpoint.epoch).encodeUint();
+        vote[1] = uint256(checkpoint.viewNumber).encodeUint();
         vote[2] = abi.encodePacked(checkpointMetadata.blockHash).encodeBytes();
-        vote[3] = checkpoint.blockNumber.encodeUint();
-        vote[4] = checkpointMetadata.blockIndex.encodeUint();
+        vote[3] = uint256(checkpoint.blockNumber).encodeUint();
+        vote[4] = uint256(checkpointMetadata.blockIndex).encodeUint();
         vote[5] = abi.encodePacked(checkpoint.extendRoot).encodeBytes();
 
         bytes32 hash = keccak256(vote.encodeList());
