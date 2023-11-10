@@ -59,6 +59,9 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
         emit StakeRemoved(validator, amount);
     }
 
+    /**
+     * @inheritdoc IStakeManager
+     */
     function delegateFor(address validator, address delegater, uint256 amount) external {
         uint256 id = registryManager.idFor(address(this));
         IERC20(registryManager.tokenOf(id)).safeTransferFrom(_msgSender(), address(this), amount);

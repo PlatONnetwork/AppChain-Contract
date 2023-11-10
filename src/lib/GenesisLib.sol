@@ -78,6 +78,10 @@ library GenesisLib {
         }
     }
 
+    function has(GenesisSet storage self, address validator) internal view returns (bool) {
+        return self.indices[validator] != 0;
+    }
+
     /**
      * @notice finalizes the current genesis set
      */

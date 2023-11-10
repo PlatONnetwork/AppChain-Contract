@@ -19,6 +19,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
     bytes32 private constant _UNSTAKE_SIG = keccak256("UNSTAKE");
     bytes32 private constant _SLASH_SIG = keccak256("SLASH");
     bytes32 private constant _DELEGATE_SIG = keccak256("DELEGATE");
+    bytes32 private constant _UNDELEGATE_SIG = keccak256("UNDELEGATE");
 
     IStateSender private _stateSender;
     IERC20 private _token;
@@ -32,7 +33,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
 
     // @todo maybe delete
     modifier onlyValidator(address validator) {
-        if (!validators[validator].isActive) revert Unauthorized("VALIDATOR");
+        if (!validators[validator].isActive) revert Unauthorized("DEACTIVATED VALIDATOR");
         _;
     }
 
@@ -93,9 +94,12 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
             (address validator, uint256 amount) = abi.decode(data[32:], (address, uint256));
             _unstake(validator, amount);
         } else if (bytes32(data[:32]) == _SLASH_SIG) {
-            (, address[] memory validatorsToSlash, uint256 slashingPercentage, uint256 slashIncentivePercentage) =
-                abi.decode(data, (bytes32, address[], uint256, uint256));
+            (address[] memory validatorsToSlash, uint256 slashingPercentage, uint256 slashIncentivePercentage) =
+                abi.decode(data[32:], (address[], uint256, uint256));
             _slash(id, validatorsToSlash, slashingPercentage, slashIncentivePercentage);
+        } else if (bytes32(data[:32]) == _UNDELEGATE_SIG) {
+            (address validator, address delegter, uint256 amount) = abi.decode(data[32:], (address, address, uint256));
+            _undelegation(validator, delegter, amount);
         }
     }
 
@@ -110,19 +114,18 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
      *
      * @inheritdoc ICustomChildChainManager
      */
-    function getValidator(address validator_) external view returns (Validator memory) {
-        return validators[validator_];
+    function getValidator(address _validator) external view returns (Validator memory) {
+        return validators[_validator];
     }
 
-    // @todo maybe delete onlyValidator
     function _onStake(address validator, uint256 amount, address benefit, bytes calldata pubKey, bytes calldata blsKey)
         internal
         override
-        onlyValidator(validator)
     {
         if (_genesis.gatheringGenesisValidators()) {
             _genesis.insert(GenesisValidator(validator, benefit, amount, pubKey, blsKey));
         } else if (_genesis.completed()) {
+            _register(validator, benefit, pubKey, blsKey);
             _stateSender.syncState(
                 _childStakeModule, abi.encode(_STAKE_SIG, validator, amount, benefit, pubKey, blsKey)
             );
@@ -131,12 +134,15 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         }
     }
 
-    // @todo maybe delete onlyValidator
     function _onAddStake(address validator, uint256 amount) internal override onlyValidator(validator) {
         if (_genesis.gatheringGenesisValidators()) {
-            GenesisValidator memory v = _genesis.find(validator);
-            v.initialStake += amount;
-            _genesis.update(v);
+            if (_genesis.has(validator)) {
+                GenesisValidator memory v = _genesis.find(validator);
+                v.initialStake += amount;
+                _genesis.update(v);
+            } else {
+                revert Unauthorized("Invalid genesis");
+            }
         } else if (_genesis.completed()) {
             _stateSender.syncState(_childStakeModule, abi.encode(_ADDSTAKE_SIG, validator, amount));
         } else {
@@ -144,7 +150,6 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         }
     }
 
-    // @todo maybe delete onlyValidator
     function _onDelegate(address validator, address delegater, uint256 amount)
         internal
         override
@@ -163,7 +168,9 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         _removeIfValidatorUnstaked(validator);
     }
 
-    // @todo _undelegation()
+    function _undelegation(address validator, address delegter, uint256 amount) internal {
+        _stakeManager.releaseDelegationOf(validator, delegter, amount);
+    }
 
     function _slash(
         uint256 childChainEventId,
@@ -199,6 +206,17 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
             validators[validator].isActive = false;
             emit ValidatorDeactivated(validator);
         }
+    }
+
+    function _register(address _validator, address benefit, bytes memory pubKey, bytes memory blsKey) internal {
+        Validator storage validator = validators[_validator];
+        if (validator.isActive) revert Unauthorized("ACTIVATED VALIDATOR");
+        // _verifyValidatorRegistration(msg.sender, signature, pubkey);
+        validator.benefit = benefit;
+        validator.pubKey = pubKey;
+        validator.blsKey = blsKey;
+        validator.isActive = true;
+        emit ValidatorRegistered(msg.sender, benefit, pubKey, blsKey);
     }
 
     // slither-disable-next-line unused-state,naming-convention

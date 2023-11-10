@@ -11,6 +11,8 @@ import "../../../lib/GenesisLib.sol";
 // }
 
 struct Validator {
+    address benefit;
+    bytes pubKey;
     bytes blsKey; // uint256[2]  blsKey(x,y)
     bool isActive;
 }
@@ -18,13 +20,12 @@ struct Validator {
 interface ICustomChildChainManager {
     // event AddedToWhitelist(address indexed validator);
     // event RemovedFromWhitelist(address indexed validator);
-    // event ValidatorRegistered(address indexed validator, bytes blsKey);
+    event ValidatorRegistered(address indexed validator, address benefit, bytes pubKey, bytes blsKey);
     event ValidatorDeactivated(address indexed validator);
     event GenesisFinalized(uint256 amountValidators);
     event StakingEnabled();
 
     error Unauthorized(string message);
-    error InvalidSignature(address validator);
 
     /// @notice finalizes initial genesis validator set
     /// @dev only callable by owner
