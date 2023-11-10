@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.19;
 
-import {Initializable} from "@openzeppelin-upgradeable/contracts/proxy/utils/Initializable.sol";
-import {Address} from "@openzeppelin/contracts/utils/Address.sol";
-import {ICheckpointManager} from "../interfaces/rootchain/ICheckpointManager.sol";
-import {IChildChainHelper} from "../interfaces/rootchain/IChildChainHelper.sol";
+import "@openzeppelin-upgradeable/contracts/proxy/utils/Initializable.sol";
+import "@openzeppelin/contracts/utils/Address.sol";
+import "../interfaces/rootchain/ICheckpointManager.sol";
+import "../interfaces/rootchain/IChildChainHelper.sol";
 
-contract ChildChainHelper is IChildChainHelper, Initializable {
+abstract contract ChildChainHelper is IChildChainHelper, Initializable {
     mapping(uint256 => bool) public processedHandles;
     ICheckpointManager public checkpointManager;
     address public caller;

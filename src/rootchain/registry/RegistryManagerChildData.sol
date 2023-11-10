@@ -1,6 +1,5 @@
 pragma solidity 0.8.19;
 
-import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {RegistryInit} from "../../interfaces/rootchain/registry/IRegistryManager.sol";
 
 /**
@@ -27,21 +26,21 @@ abstract contract RegistryManagerChildData {
     // child chain contract address to contract role.
     mapping(address => bytes32) _roles;
     // child chain id => child chain token
-    mapping(uint256 => IERC20) internal _tokens;
+    mapping(uint256 => address) internal _tokens;
     // token => bool
     mapping(address => bool) internal _tokenize;
 
     /**
      * @notice Register a child chain manager contract and allocate a child chain id.
-     * @param manager Child chain manager contract address.
+     * @param init Child chain contract init params.
      * @return id Child chain id allocated for the child chain.
      */
     function _registerChildChain(RegistryInit memory init) internal returns (uint256 id) {
-        require(token != address(0), "RegistryManagerChildData: INVALID_TOKEN_ADDRESS");
+        require(init.token != address(0), "RegistryManagerChildData: INVALID_TOKEN_ADDRESS");
         unchecked {
             id = ++_counter;
         }
-        _tokens[id] = IERC20(init.token);
+        _tokens[id] = init.token;
         _tokenize[init.token] = true;
         _setChildChainContract(_STATE_SENDER, id, init.stateSender);
         _setChildChainContract(_CHECKPOINT_MANAGER, id, init.checkpointManager);
@@ -52,8 +51,8 @@ abstract contract RegistryManagerChildData {
     }
 
     function _setChildChainContract(bytes32 _key, uint256 _id, address _address) internal {
-        _contracts[_key][id] = _address;
-        _ids[_address] = id;
+        _contracts[_key][_id] = _address;
+        _ids[_address] = _id;
         _roles[_address] = _key;
 
         emit ContractAdded(_key, _id, _address);
@@ -129,7 +128,7 @@ abstract contract RegistryManagerChildData {
         require(id != 0, "RegistryManagerChildData: INVALID_CONTRACT");
     }
 
-    function _tokenOf(uint256 id) internal view returns (IERC20 token) {
+    function _tokenOf(uint256 id) internal view returns (address token) {
         token = _tokens[id];
         require(address(token) != address(0), "RegistryManagerChildData: INVALID_ID");
     }

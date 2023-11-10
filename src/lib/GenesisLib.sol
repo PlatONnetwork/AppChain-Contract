@@ -1,7 +1,5 @@
 pragma solidity 0.8.19;
 
-import {UtilLib} from "./UtilLib.sol";
-
 /**
  * NOT_STARTED - child chain is not live, genesis validators can be added
  * IN_PROGRESS - no longer accepting genesis validators, child chain is created
@@ -34,7 +32,7 @@ library GenesisLib {
      * @param self GenesisSet struct
      * @param v validator info
      */
-    function insert(GenesisSet storage self, GenesisValidator calldata v) internal {
+    function insert(GenesisSet storage self, GenesisValidator memory v) internal {
         assert(self.status == GenesisStatus.NOT_STARTED);
         uint256 index = self.indices[v.validator];
         if (index == 0) {
@@ -49,11 +47,11 @@ library GenesisLib {
     }
 
     /**
-     * @notice inserts a validator into the genesis set
+     * @notice updates a validator into the genesis set
      * @param self GenesisSet struct
      * @param v validator info
      */
-    function update(GenesisSet storage self, GenesisValidator calldata v) internal {
+    function update(GenesisSet storage self, GenesisValidator memory v) internal {
         assert(self.status == GenesisStatus.NOT_STARTED);
         uint256 index = self.indices[v.validator];
         if (index == 0) {
@@ -65,6 +63,18 @@ library GenesisLib {
             genesisValidator.initialStake += v.initialStake;
             genesisValidator.pubKey = v.pubKey;
             genesisValidator.blsKey = v.blsKey;
+        }
+    }
+
+    function find(GenesisSet storage self, address validator) internal view returns (GenesisValidator memory v) {
+        assert(self.status == GenesisStatus.NOT_STARTED);
+        uint256 index = self.indices[validator];
+        if (index == 0) {
+            revert("not found validator");
+        } else {
+            // update values
+            v = self.genesisValidators[_indexOf(self, validator)];
+            return v;
         }
     }
 

@@ -1,6 +1,6 @@
 pragma solidity 0.8.19;
 
-import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 /**
  * @title StakeManagerChildData
@@ -62,7 +62,7 @@ abstract contract StakeManagerChildData {
         require(address(token) != address(0), "StakeManagerChildData: INVALID_ID");
     }
 
-    function _tokenize(address token) internal view returns (bool) {
+    function _tokenizeOf(address token) internal view returns (bool) {
         return _tokenize[token];
     }
 

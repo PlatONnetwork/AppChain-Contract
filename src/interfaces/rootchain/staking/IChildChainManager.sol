@@ -7,15 +7,13 @@ pragma solidity 0.8.19;
  */
 interface IChildChainManager {
     /// @notice called when a new child chain is registered
-    function onInit(uint256 id) external;
+    // function onInit(uint256 id) external;
 
     /// @notice called when a validator stakes
-    function onStake(
-        address validator,
-        uint256 amount,
-        string calldata desc,
-        address benefit,
-        bytes calldata pubKey,
-        bytes calldata blsKey
-    ) external;
+    function onStake(address validator, uint256 amount, address benefit, bytes calldata pubKey, bytes calldata blsKey)
+        external;
+
+    function onAddStake(address validator, uint256 amount) external;
+
+    function onDelegate(address validator, address delegater, uint256 amount) external;
 }

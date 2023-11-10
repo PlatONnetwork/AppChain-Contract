@@ -1,19 +1,19 @@
 pragma solidity 0.8.19;
 
-import {Context} from "@openzeppelin/contracts/utils/Context.sol";
-import {CheckpointManagerProxy} from "../proxy/CheckpointManagerProxy.sol";
-import {ChildChainHelperProxy} from "../proxy/ChildChainHelperProxy.sol";
-import {ChildChainManagerProxy} from "../proxy/ChildChainManagerProxy.sol";
-import {StakeManagerProxy} from "../proxy/StakeManagerProxy.sol";
-import {DepositManagerProxy} from "../proxy/DepositManagerProxy.sol";
-import {StateSender} from "../StateSender.sol";
-import {ChildChainHelper} from "../ChildChainHelper.sol";
-import {ChildChainManager} from "../staking/ChildChainManager.sol";
-import {CustomChildChainManager} from "../staking/CustomChildChainManager.sol";
-import {StakeManager} from "../staking/StakeManager.sol";
-import {RegistryManager} from "./RegistryManager.sol";
-import {ICheckpointManager} from "../../interfaces/rootchain/ICheckpointManager.sol";
-import {RegistryInit} from "../../interfaces/rootchain/registry/IRegistryManager.sol";
+import "@openzeppelin/contracts/utils/Context.sol";
+import "../proxy/CheckpointManagerProxy.sol";
+import "../proxy/ChildChainHelperProxy.sol";
+import "../proxy/ChildChainManagerProxy.sol";
+import "../proxy/StakeManagerProxy.sol";
+import "../proxy/DepositManagerProxy.sol";
+import "../StateSender.sol";
+import "../ChildChainHelper.sol";
+import "../staking/ChildChainManager.sol";
+import "../staking/CustomChildChainManager.sol";
+import "../staking/StakeManager.sol";
+import "./RegistryManager.sol";
+import "../../interfaces/rootchain/ICheckpointManager.sol";
+import "../../interfaces/rootchain/registry/IRegistryManager.sol";
 
 contract RegistryFactory is Context {
     event ChildChainCreated(
@@ -26,8 +26,6 @@ contract RegistryFactory is Context {
     );
 
     RegistryManager internal _registryManager;
-    address internal _validatorShare;
-    address internal _validatorShareFactory;
 
     address internal _checkpointManager;
     address internal _childChainHelper;
@@ -37,8 +35,6 @@ contract RegistryFactory is Context {
 
     struct InitializeParams {
         address registryManager;
-        address validatorShare;
-        address validatorShareFactory;
         address checkpointManager;
         address childChainHelper;
         address childChainManager;
@@ -51,13 +47,11 @@ contract RegistryFactory is Context {
         address owner;
         address token;
         address childValidatorSet; // validatorSet address on childchain
-        string newDomain;
+        string domain;
     }
 
-    constructor(InitializeParams calldata params) {
+    constructor(InitializeParams memory params) {
         _registryManager = RegistryManager(params.registryManager);
-        _validatorShare = params.validatorShare;
-        _validatorShareFactory = params.validatorShareFactory;
         _checkpointManager = params.checkpointManager;
         _childChainHelper = params.childChainHelper;
         _childChainManager = params.childChainManager;
@@ -86,25 +80,25 @@ contract RegistryFactory is Context {
         depositManagerProxy.changeAdmin(option.admin);
 
         // change owner
-        checkpointManagerProxy.transferOwnership(option.owner);
-        childChainHelperProxy.transferOwnership(option.owner);
-        childChainManagerProxy.transferOwnership(option.owner);
-        stakeManagerProxy.transferOwnership(option.owner);
-        depositManagerProxy.transferOwnership(option.owner);
+        // checkpointManagerProxy.transferOwnership(option.owner);
+        // childChainHelperProxy.transferOwnership(option.owner);
+        CustomChildChainManager(address(childChainManagerProxy)).transferOwnership(option.owner);
+        // stakeManagerProxy.transferOwnership(option.owner);
+        // depositManagerProxy.transferOwnership(option.owner);
 
         // initialize proxies
         //
         // @todo initialize CheckpintManagerPorxy
         //
         // initialize ChildChainHelperProxy
-        (bool success, bytes memory data) = address(childChainHelperProxy).call.gas(gasleft())(
+        (bool success, bytes memory data) = address(childChainHelperProxy).call{gas: gasleft()}(
             abi.encodeWithSelector(
                 ChildChainHelper(address(childChainHelperProxy)).initialize.selector, address(checkpointManagerProxy)
             )
         );
-        require(success, string(data));
+        require(success, string.concat("ChildChainHelper initialize failed: ", string(data)));
         // initialize CustomChildChainManagerProxy
-        (success, data) = address(childChainManagerProxy).call.gas(gasleft())(
+        (success, data) = address(childChainManagerProxy).call{gas: gasleft()}(
             abi.encodeWithSelector(
                 CustomChildChainManager(address(childChainManagerProxy)).initialize.selector,
                 address(stakeManagerProxy),
@@ -112,22 +106,22 @@ contract RegistryFactory is Context {
                 option.token,
                 option.childValidatorSet,
                 address(childChainHelperProxy),
-                option.newDomain
+                option.domain
             )
         );
-        require(success, string(data));
+        require(success, string.concat("ChildChainManager initialize failed: ", string(data)));
         // initialize StakeManagerProxy
-        (success, data) = address(stakeManagerProxy).call.gas(gasleft())(
+        (success, data) = address(stakeManagerProxy).call{gas: gasleft()}(
             abi.encodeWithSelector(
-                StakeManager(address(stakeManagerProxy)).initialize.selector, _validatorShare, _validatorShareFactory
+                StakeManager(address(stakeManagerProxy)).initialize.selector, address(_registryManager)
             )
         );
-        require(success, string(data));
+        require(success, string.concat("StakeManager initialize failed: ", string(data)));
         // @todo initialize DepositManagerProxy
 
         id = _registryManager.registerChildChain(
             RegistryInit(
-                token,
+                option.token,
                 address(stateSender),
                 address(checkpointManagerProxy),
                 address(childChainHelperProxy),

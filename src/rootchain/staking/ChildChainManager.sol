@@ -19,32 +19,35 @@ abstract contract ChildChainManager is IChildChainManager, Initializable {
         _stakeManager = IStakeManager(newStakeManager);
     }
 
-    function onInit(uint256 id_) external onlyStakeManager {
-        require(id == 0, "ChildChainManager: CHAIN_ID_ALREADY_SET");
-        // slither-disable-next-line events-maths
-        id = id_;
+    // function onInit(uint256 id_) external onlyStakeManager {
+    //     require(id == 0, "ChildChainManager: CHAIN_ID_ALREADY_SET");
+    //     // slither-disable-next-line events-maths
+    //     id = id_;
+    // }
+
+    function onStake(address validator, uint256 amount, address benefit, bytes calldata pubKey, bytes calldata blsKey)
+        external
+        onlyStakeManager
+    {
+        // @todo maybe assert validator == pubKey.signer
+        _onStake(validator, amount, benefit, pubKey, blsKey);
     }
 
-    function onStake(
-        address validator,
-        uint256 amount,
-        string calldata desc,
-        address benefit,
-        bytes calldata pubKey,
-        bytes calldata blsKey
-    ) external onlyStakeManager {
-        // @ todo maybe assert validatr == pubKey.signer
-        _onStake(validator, amount, desc, benefit, pubKey, blsKey);
+    function _onStake(address validator, uint256 amount, address benefit, bytes calldata pubKey, bytes calldata blsKey)
+        internal
+        virtual;
+
+    function onAddStake(address validator, uint256 amount) external {
+        _onAddStake(validator, amount);
     }
 
-    function _onStake(
-        address validator,
-        uint256 amount,
-        string calldata desc,
-        address benefit,
-        bytes calldata pubKey,
-        bytes calldata blsKey
-    ) internal virtual;
+    function _onAddStake(address validator, uint256 amount) internal virtual;
+
+    function onDelegate(address validator, address delegater, uint256 amount) external {
+        _onDelegate(validator, delegater, amount);
+    }
+
+    function _onDelegate(address validator, address delegater, uint256 amount) internal virtual;
 
     // slither-disable-next-line unused-state,naming-convention
     uint256[50] private __gap;

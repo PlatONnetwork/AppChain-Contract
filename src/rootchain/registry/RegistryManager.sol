@@ -1,13 +1,12 @@
 pragma solidity 0.8.19;
 
-import {Ownable2StepUpgradeable} from "@openzeppelin-upgradeable/contracts/access/Ownable2StepUpgradeable.sol";
-import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import {Context} from "@openzeppelin/contracts/utils/Context.sol";
-import {RegistryManagerChildData} from "./RegistryManagerChildData.sol";
-import {IRegistryManager} from "../../interfaces/rootchain/registry/IRegistryManager.sol";
-import {RegistryInit} from "../../interfaces/rootchain/registry/IRegistryManager.sol";
+import "@openzeppelin-upgradeable/contracts/access/Ownable2StepUpgradeable.sol";
+import "@openzeppelin/contracts/utils/Context.sol";
+import "./RegistryManagerChildData.sol";
+import "../../interfaces/rootchain/registry/IRegistryManager.sol";
+import "../../interfaces/rootchain/registry/IRegistryManager.sol";
 
-contract RegistryManager is IRegistryManager, Context, Ownable2StepUpgradeable, RegistryManagerChildData {
+contract RegistryManager is Ownable2StepUpgradeable, IRegistryManager, RegistryManagerChildData {
     address internal _registryFactory;
 
     modifier onlyOperator() {
@@ -48,7 +47,11 @@ contract RegistryManager is IRegistryManager, Context, Ownable2StepUpgradeable, 
         return _depositManagerOf(id);
     }
 
-    function tokenOf(uint256 id) external view virtual returns (IERC20) {
+    function idFor(address _contract) external view override returns (uint256 id) {
+        return _idFor(_contract);
+    }
+
+    function tokenOf(uint256 id) external view override returns (address) {
         return _tokenOf(id);
     }
 

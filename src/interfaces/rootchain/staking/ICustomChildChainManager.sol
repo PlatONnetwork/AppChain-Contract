@@ -3,19 +3,19 @@ pragma solidity 0.8.19;
 
 import "../../../lib/GenesisLib.sol";
 
+// struct Validator {
+//     bytes blsKey;
+//     uint256 stake;
+//     bool isWhitelisted;
+//     bool isActive;
+// }
+
 struct Validator {
-    bytes blsKey;
-    uint256 stake;
-    bool isWhitelisted;
+    bytes blsKey; // uint256[2]  blsKey(x,y)
     bool isActive;
 }
 
-/**
- * @title ICustomSupernetManager
- *     @notice Manages validator access and syncs voting power between the stake manager and validator set on the child chain
- *     @dev Implements the base SupernetManager contract
- */
-interface ICustomSupernetManager {
+interface ICustomChildChainManager {
     // event AddedToWhitelist(address indexed validator);
     // event RemovedFromWhitelist(address indexed validator);
     // event ValidatorRegistered(address indexed validator, bytes blsKey);
@@ -46,5 +46,5 @@ interface ICustomSupernetManager {
     function genesisSet() external view returns (GenesisValidator[] memory);
 
     /// @notice returns validator instance based on provided address
-    function getValidator(address validator_) external view returns (Validator memory);
+    function getValidator(address _validator) external view returns (Validator memory);
 }
