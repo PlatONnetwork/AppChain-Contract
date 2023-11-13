@@ -1,4 +1,4 @@
-pragma solidity 0.8.19;
+pragma solidity ^0.8.20;
 
 import "@openzeppelin-upgradeable/contracts/proxy/utils/Initializable.sol";
 import "../../interfaces/rootchain/staking/IStakeManager.sol";

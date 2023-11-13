@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.19;
+pragma solidity ^0.8.20;
 
 import "@openzeppelin-upgradeable/contracts/access/Ownable2StepUpgradeable.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
@@ -88,7 +88,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
     /**
      * @inheritdoc ICustomChildChainManager
      */
-    function onL2StateReceive(uint256, /*id*/ address sender, bytes calldata data) external {
+    function onL2StateReceive(uint256 id, address sender, bytes calldata data) external {
         if (msg.sender != _childChainHelper || sender != _childStakeModule) revert Unauthorized("_childChainHelper");
         if (bytes32(data[:32]) == _UNSTAKE_SIG) {
             (address validator, uint256 amount) = abi.decode(data[32:], (address, uint256));

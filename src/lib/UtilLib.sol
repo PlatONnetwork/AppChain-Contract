@@ -1,4 +1,4 @@
-pragma solidity 0.8.19;
+pragma solidity ^0.8.20;
 
 library UtilLib {
     function _getSignerFromPubKey(bytes memory pubKey) internal view returns (address) {

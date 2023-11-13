@@ -1,4 +1,4 @@
-pragma solidity 0.8.19;
+pragma solidity ^0.8.20;
 
 import "@openzeppelin-upgradeable/contracts/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts/utils/Context.sol";
@@ -24,7 +24,7 @@ contract DepositManager is Context, IDepositManager, Initializable {
     }
 
     function onL2StateReceive(uint256, /*id*/ address sender, bytes calldata data) external {
-        require(msg.sender == exitHelper, "DepositManager: ONLY_CHILD_CHAIN_HELPER");
+        require(msg.sender == _childChainHelper, "DepositManager: ONLY_CHILD_CHAIN_HELPER");
         require(sender == _childDepositModule, "DepositManager: ONLY_CHILD_DEPOSIT_MODULE");
 
         if (bytes32(data[:32]) == WITHDRAW_SIG) {
@@ -35,10 +35,10 @@ contract DepositManager is Context, IDepositManager, Initializable {
     }
 
     /**
-     * @inheritdoc IRootERC20Predicate
+     * @inheritdoc IDepositManager
      */
     function deposit(address recipient, uint256 amount) external {
-        _deposit(rootToken, recipient, amount);
+        _deposit(recipient, amount);
     }
 
     function _deposit(address recipient, uint256 amount) private {
@@ -55,7 +55,7 @@ contract DepositManager is Context, IDepositManager, Initializable {
 
         uint256 id = registryManager.idFor(address(this));
         address token = registryManager.tokenOf(id);
-        IERC20(token).safeTransfer(receiver, amount);
+        IERC20(token).safeTransfer(recipient, amount);
         // slither-disable-next-line reentrancy-events
         emit TokenWithdraw(token, recipient, withdrawer, amount);
     }

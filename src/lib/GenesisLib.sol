@@ -1,4 +1,4 @@
-pragma solidity 0.8.19;
+pragma solidity ^0.8.20;
 
 /**
  * NOT_STARTED - child chain is not live, genesis validators can be added

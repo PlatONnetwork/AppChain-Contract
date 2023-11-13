@@ -1,4 +1,4 @@
-pragma solidity 0.8.19;
+pragma solidity ^0.8.20;
 
 interface IDepositManager {
     event TokenDeposit(address indexed token, address indexed recipient, address depositor, uint256 amount);

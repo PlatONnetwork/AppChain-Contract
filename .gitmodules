@@ -13,3 +13,16 @@
 	path = lib/openzeppelin-contracts-upgradeable
 	url = https://github.com/Openzeppelin/openzeppelin-contracts-upgradeable
 	branch = v4.9.3	
+[submodule "lib/Solidity-RLP"]
+	path = lib/Solidity-RLP
+	url = https://github.com/hamdiallam/Solidity-RLP
+[submodule "lib/solidity-rlp-encode"]
+	path = lib/solidity-rlp-encode
+	url = https://github.com/bakaoh/solidity-rlp-encode
+[submodule "lib/b12-sol"]
+	path = lib/b12-sol
+	url = https://github.com/prestwich/b12-sol
+[submodule "lib/memview-sol"]
+	path = lib/memview-sol
+	url = https://github.com/summa-tx/memview-sol
+
