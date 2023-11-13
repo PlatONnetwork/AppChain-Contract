@@ -7,7 +7,6 @@ import "../../interfaces/rootchain/staking/IChildChainManager.sol";
 abstract contract ChildChainManager is IChildChainManager, Initializable {
     // slither-disable-next-line naming-convention
     IStakeManager internal _stakeManager;
-    uint256 public id; // child chain id
 
     modifier onlyStakeManager() {
         require(msg.sender == address(_stakeManager), "ChildChainManager: ONLY_STAKE_MANAGER");
@@ -18,12 +17,6 @@ abstract contract ChildChainManager is IChildChainManager, Initializable {
     function __ChildChainManager_init(address newStakeManager) internal onlyInitializing {
         _stakeManager = IStakeManager(newStakeManager);
     }
-
-    // function onInit(uint256 id_) external onlyStakeManager {
-    //     require(id == 0, "ChildChainManager: CHAIN_ID_ALREADY_SET");
-    //     // slither-disable-next-line events-maths
-    //     id = id_;
-    // }
 
     function onStake(address validator, uint256 amount, address benefit, bytes calldata pubKey, bytes calldata blsKey)
         external
