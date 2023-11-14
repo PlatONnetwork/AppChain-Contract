@@ -16,7 +16,7 @@ struct GenesisValidator {
     address benefit; // address of the benefit
     uint256 initialStake;
     bytes pubKey; // ecdsa keySize: 64 bytes
-    bytes blsKey; // bls keySize: 48 bytes
+    uint256[2] blsKey; // bls keySize: 48 bytes
 }
 
 struct GenesisSet {

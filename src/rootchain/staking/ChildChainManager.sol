@@ -18,17 +18,24 @@ abstract contract ChildChainManager is IChildChainManager, Initializable {
         _stakeManager = IStakeManager(newStakeManager);
     }
 
-    function onStake(address validator, uint256 amount, address benefit, bytes calldata pubKey, bytes calldata blsKey)
-        external
-        onlyStakeManager
-    {
+    function onStake(
+        address validator,
+        uint256 amount,
+        address benefit,
+        bytes calldata pubKey,
+        uint256[2] calldata blsKey
+    ) external onlyStakeManager {
         // @todo maybe assert validator == pubKey.signer
         _onStake(validator, amount, benefit, pubKey, blsKey);
     }
 
-    function _onStake(address validator, uint256 amount, address benefit, bytes calldata pubKey, bytes calldata blsKey)
-        internal
-        virtual;
+    function _onStake(
+        address validator,
+        uint256 amount,
+        address benefit,
+        bytes calldata pubKey,
+        uint256[2] calldata blsKey
+    ) internal virtual;
 
     function onAddStake(address validator, uint256 amount) external {
         _onAddStake(validator, amount);

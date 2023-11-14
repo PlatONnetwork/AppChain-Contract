@@ -7,7 +7,7 @@ struct ValidatorStake {
     address benefit;
     uint256 stakeAmount;
     bytes pubKey; // ecdsa keySize: 64 bytes --- uint256[2] pubKey(x,y)
-    bytes blsKey; // bls keySize: 48 bytes   --- uint256[2] blsKey(x,y)
+    uint256[2] blsKey; // bls keySize: 48 bytes   --- uint256[2] blsKey(x,y)
 }
 
 /**

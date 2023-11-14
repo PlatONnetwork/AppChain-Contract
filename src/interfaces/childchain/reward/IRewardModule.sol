@@ -5,7 +5,7 @@ struct Uptime {
     uint256 signedBlocks;
 }
 
-interface IRewardManager {
+interface IRewardModule {
     event RewardDistributed(uint256 indexed epochId, uint256 totalReward);
 
     /// @notice distributes reward for the given epoch

@@ -9,7 +9,7 @@ struct ValidatorInit {
     uint256 stakePower;
     uint256 delegationPower;
     bytes signerKey; // ecdsa keySize: 64 bytes
-    bytes blsKey; // bls keySize: 48 bytes
+    uint256[2] blsKey; // bls keySize: 48 bytes
 }
 
 struct Epoch {
@@ -40,4 +40,34 @@ interface IStakeModule is IL1StateReceiver {
     /// @notice allows a validator to announce their intention to withdraw a given amount of tokens
     /// @dev initializes a waiting period before the tokens can be withdrawn
     function unstake(uint256 amount) external;
+
+    function undelegate(address validator, uint256 amount) external;
+
+    /// @notice allows a validator to complete a withdrawal
+    function withdrawUnstake() external;
+
+    function withdrawUndelegate() external;
+
+    /// @notice total amount of blocks in a given epoch
+    function totalBlocks(uint256 epochId) external view returns (uint256 length);
+
+    /// @notice returns a validator balance for a given epoch
+    function balanceOfAt(address account, uint256 epochNumber) external view returns (uint256);
+
+    /// @notice returns the total supply for a given epoch
+    function totalSupplyAt(uint256 epochNumber) external view returns (uint256);
+
+    /**
+     * @notice Calculates how much can be withdrawn for account in this epoch.
+     * @param account The account to calculate amount for
+     * @return Amount withdrawable (in MATIC wei)
+     */
+    function withdrawable(address account) external view returns (uint256);
+
+    /**
+     * @notice Calculates how much is yet to become withdrawable for account.
+     * @param account The account to calculate amount for
+     * @return Amount not yet withdrawable (in MATIC wei)
+     */
+    function pendingWithdrawals(address account) external view returns (uint256);
 }
