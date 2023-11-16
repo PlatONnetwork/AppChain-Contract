@@ -14,6 +14,7 @@ abstract contract RegistryManagerChildData {
     bytes32 private constant _CHILD_CHAIN_MANAGER = keccak256("childChainManager");
     bytes32 private constant _STAKE_MANAGER = keccak256("stakeManager");
     bytes32 private constant _DEPOSIT_MANAGER = keccak256("depositManager");
+    bytes32 private constant _WITHDRAW_HANDLER = keccak256("withdrawHandler");
 
     event ContractAdded(bytes32 indexed key, uint256 id, address _contract);
 
@@ -116,6 +117,16 @@ abstract contract RegistryManagerChildData {
     function _depositManagerOf(uint256 id) internal view returns (address manager) {
         manager = _contracts[_DEPOSIT_MANAGER][id];
         require(manager != address(0), "RegistryManagerChildData: INVALID_ID");
+    }
+
+    /**
+     * @notice Get the withdraw handler that corresponds to a child chain id.
+     * @param id Child chain id.
+     * @return handler Withdraw handler contract address.
+     */
+    function _withdrawHandlerOf(uint256 id) internal view returns (address handler) {
+        handler = _contracts[_WITHDRAW_HANDLER][id];
+        require(handler != address(0), "RegistryManagerChildData: INVALID_ID");
     }
 
     /**

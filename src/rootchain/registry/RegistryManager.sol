@@ -47,6 +47,10 @@ contract RegistryManager is Ownable2StepUpgradeable, IRegistryManager, RegistryM
         return _depositManagerOf(id);
     }
 
+    function getWithdrawHandler(uint256 id) external view returns (address) {
+        return _withdrawHandlerOf(id);
+    }
+
     function idFor(address _contract) external view override returns (uint256 id) {
         return _idFor(_contract);
     }

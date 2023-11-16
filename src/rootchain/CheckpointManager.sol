@@ -5,37 +5,7 @@ import {Arrays} from "@openzeppelin/contracts/utils/Arrays.sol";
 import {RLPEncode} from "../common/RLPEncode.sol";
 import {Merkle} from "../common/Merkle.sol";
 import {IBLS} from "../interfaces//common/IBLS.sol";
-
-interface ICheckpointManager {
-    struct Checkpoint {
-        uint64 epoch;
-        uint64 viewNumber;
-        uint64 blockNumber;
-        bytes32 eventRoot;
-        bytes32 extendRoot;
-    }
-
-    struct CheckpointMetadata {
-        bytes32 blockHash;
-        uint32 blockIndex;
-        bytes32 currentValidatorSetHash;
-    }
-
-    struct Validator {
-        address _address;
-        uint256[2] blsKey;
-    }
-
-    function submit(
-        CheckpointMetadata calldata checkpointMetadata,
-        Checkpoint calldata checkpoint,
-        bytes calldata signature,
-        bytes calldata bitmap,
-        Validator[] calldata newValidatorSet,
-        uint256 leafIndex,
-        bytes32[] calldata proof
-    ) external;
-}
+import {ICheckpointManager} from "../interfaces/rootchain/ICheckpointManager.sol";
 
 contract CheckpointManager is ICheckpointManager, Initializable {
     using Arrays for uint256[];

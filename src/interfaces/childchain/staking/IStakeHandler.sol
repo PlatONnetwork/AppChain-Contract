@@ -18,10 +18,11 @@ struct Epoch {
     bytes32 epochRoot;
 }
 
-interface IStakeModule is IL1StateReceiver {
+interface IStakeHandler is IL1StateReceiver {
     event NewEpoch(uint256 indexed id, uint256 indexed startBlock, uint256 indexed endBlock, bytes32 epochRoot);
     event Slashed(uint256 indexed exitId, address[] validators);
     event UnStaked(address validator);
+    event UnDelegated(address validator, address delegater);
     // @todo maybe deleted
     event WithdrawalRegistered(address indexed account, uint256 amount);
     event Withdrawal(address indexed account, uint256 amount);
@@ -44,30 +45,25 @@ interface IStakeModule is IL1StateReceiver {
     function undelegate(address validator, uint256 amount) external;
 
     /// @notice allows a validator to complete a withdrawal
-    function withdrawUnstake() external;
+    function withdrawUnstake() external; // only validator call
 
-    function withdrawUndelegate() external;
-
-    /// @notice total amount of blocks in a given epoch
-    function totalBlocks(uint256 epochId) external view returns (uint256 length);
-
-    /// @notice returns a validator balance for a given epoch
-    function balanceOfAt(address account, uint256 epochNumber) external view returns (uint256);
-
-    /// @notice returns the total supply for a given epoch
-    function totalSupplyAt(uint256 epochNumber) external view returns (uint256);
+    function withdrawUndelegate() external; // only delegater call
 
     /**
      * @notice Calculates how much can be withdrawn for account in this epoch.
      * @param account The account to calculate amount for
-     * @return Amount withdrawable (in MATIC wei)
+     * @return Amount withdrawable
      */
-    function withdrawable(address account) external view returns (uint256);
+    function withdrawableOfStake(address account) external view returns (uint256); // only benefit of validator call
+
+    function withdrawableOfDelegate(address account) external view returns (uint256); // only delegater call
 
     /**
      * @notice Calculates how much is yet to become withdrawable for account.
      * @param account The account to calculate amount for
-     * @return Amount not yet withdrawable (in MATIC wei)
+     * @return Amount not yet withdrawable
      */
-    function pendingWithdrawals(address account) external view returns (uint256);
+    function pendingWithdrawalsOfStake(address account) external view returns (uint256); // only benefit of validator call
+
+    function pendingWithdrawalsOfDelegate(address account) external view returns (uint256); // only delegater call
 }

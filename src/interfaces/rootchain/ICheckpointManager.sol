@@ -9,21 +9,22 @@ pragma solidity ^0.8.20;
  */
 interface ICheckpointManager {
     struct Checkpoint {
-        uint256 epoch;
-        uint256 blockNumber;
+        uint64 epoch;
+        uint64 viewNumber;
+        uint64 blockNumber;
         bytes32 eventRoot;
+        bytes32 extendRoot;
     }
 
     struct CheckpointMetadata {
         bytes32 blockHash;
-        uint256 blockRound;
+        uint32 blockIndex;
         bytes32 currentValidatorSetHash;
     }
 
     struct Validator {
         address _address;
-        uint256[4] blsKey;
-        uint256 votingPower;
+        uint256[2] blsKey;
     }
 
     /**
@@ -38,9 +39,11 @@ interface ICheckpointManager {
     function submit(
         CheckpointMetadata calldata checkpointMetadata,
         Checkpoint calldata checkpoint,
-        uint256[2] calldata signature,
+        bytes calldata signature,
+        bytes calldata bitmap,
         Validator[] calldata newValidatorSet,
-        bytes calldata bitmap
+        uint256 leafIndex,
+        bytes32[] calldata proof
     ) external;
 
     /**

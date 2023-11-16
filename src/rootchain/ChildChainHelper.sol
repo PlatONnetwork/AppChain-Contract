@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
 import "@openzeppelin-upgradeable/contracts/proxy/utils/Initializable.sol";
@@ -83,7 +82,7 @@ abstract contract ChildChainHelper is IChildChainHelper, Initializable {
 
         // slither-disable-next-line costly-loop
         caller = msg.sender;
-        // slither-disable-next-line calls-loop,low-level-calls,reentrancy-events,reentrancy-no-eth,reentrancy-benign
+        // slither-disable-next-line calls-loop,low-level-calls,reentrancy-events,reentrancy-no-lat,reentrancy-benign
         (bool success, bytes memory returnData) =
             receiver.call(abi.encodeWithSignature("onL2StateReceive(uint256,address,bytes)", id, sender, data));
         // slither-disable-next-line costly-loop

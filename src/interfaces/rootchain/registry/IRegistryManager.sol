@@ -8,6 +8,7 @@ struct RegistryInit {
     address childChainManager;
     address stakeManager;
     address depositManager;
+    address withdrawHandler;
 }
 
 interface IRegistryManager {
@@ -26,6 +27,8 @@ interface IRegistryManager {
     function getStakeManager(uint256 id) external view returns (address);
 
     function getDepositManager(uint256 id) external view returns (address);
+
+    function getWithdrawHandler(uint256 id) external view returns (address);
 
     function idFor(address _contract) external view returns (uint256);
 

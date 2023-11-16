@@ -2,6 +2,6 @@ pragma solidity ^0.8.20;
 
 import {LogicProxy} from "../../common/LogicProxy.sol";
 
-contract RewardModuleProxy is LogicProxy {
+contract RewardManagerProxy is LogicProxy {
     constructor(address implementationContract) LogicProxy(implementationContract) {}
 }

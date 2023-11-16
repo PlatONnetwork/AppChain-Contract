@@ -16,16 +16,24 @@ contract DepositManager is Context, IDepositManager, Initializable {
 
     IRegistryManager public registryManager;
     IStateSender private _stateSender;
-    address private _childDepositModule; // DepositModule address on ChildChain
+    address private _childDepositHandler; // DepositHandler address on ChildChain
     address private _childChainHelper;
 
-    function initialize(address _registryManager) public initializer {
-        registryManager = IRegistryManager(_registryManager);
+    function initialize(
+        address newRegistryManager,
+        address newStateSender,
+        address newChildDepositHandler,
+        address newChildChainHelper
+    ) public initializer {
+        registryManager = IRegistryManager(newRegistryManager);
+        _stateSender = IStateSender(newStateSender);
+        _childDepositHandler = newChildDepositHandler;
+        _childChainHelper = newChildChainHelper;
     }
 
     function onL2StateReceive(uint256, /*id*/ address sender, bytes calldata data) external {
         require(msg.sender == _childChainHelper, "DepositManager: ONLY_CHILD_CHAIN_HELPER");
-        require(sender == _childDepositModule, "DepositManager: ONLY_CHILD_DEPOSIT_MODULE");
+        require(sender == _childDepositHandler, "DepositManager: ONLY_CHILD_DEPOSIT_HANDLER");
 
         if (bytes32(data[:32]) == WITHDRAW_SIG) {
             _withdraw(data[32:]);
@@ -45,7 +53,7 @@ contract DepositManager is Context, IDepositManager, Initializable {
         uint256 id = registryManager.idFor(address(this));
         address token = registryManager.tokenOf(id);
         IERC20(token).safeTransferFrom(_msgSender(), address(this), amount);
-        _stateSender.syncState(_childDepositModule, abi.encode(DEPOSIT_SIG, _msgSender(), recipient, amount));
+        _stateSender.syncState(_childDepositHandler, abi.encode(DEPOSIT_SIG, _msgSender(), recipient, amount));
         // slither-disable-next-line reentrancy-events
         emit TokenDeposit(token, recipient, _msgSender(), amount);
     }

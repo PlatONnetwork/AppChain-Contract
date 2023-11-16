@@ -6,5 +6,5 @@ interface IL1StateReceiver {
      * @param sender Address of the sender on the root chain
      * @param data Data sent by the sender
      */
-    function onL1StateReceive(uint256 id, address sender, bytes calldata data) external;
+    function onStateReceive(uint256 id, address sender, bytes calldata data) external;
 }

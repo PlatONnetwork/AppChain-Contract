@@ -23,12 +23,15 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
 
     IStateSender private _stateSender;
     IERC20 private _token;
-    address private _childStakeModule; // StakeModule address on ChildChain
+    address private _childStakeHandler; // StakeHandler address on ChildChain
     address private _childChainHelper;
 
     bytes32 public domain;
 
-    GenesisSet private _genesis;
+    // GenesisSet private _genesis;
+
+    bool public enableStaked;
+
     mapping(address => Validator) public validators;
 
     // @todo maybe delete
@@ -41,19 +44,19 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         address newStakeManager,
         address newStateSender,
         address newToken,
-        address newChildStakeModule,
+        address newChildStakeHandle,
         address newChildChainHelper,
         string memory newDomain
     ) public initializer {
         require(
             newStakeManager != address(0) && newStateSender != address(0) && newToken != address(0)
-                && newChildStakeModule != address(0) && newChildChainHelper != address(0) && bytes(newDomain).length != 0,
+                && newChildStakeHandle != address(0) && newChildChainHelper != address(0) && bytes(newDomain).length != 0,
             "CustomChildChainManager: INVALID_INITIALIZE_INPUT"
         );
         __ChildChainManager_init(newStakeManager);
         _stateSender = IStateSender(newStateSender);
         _token = IERC20(newToken);
-        _childStakeModule = newChildStakeModule;
+        _childStakeHandler = newChildStakeHandle;
         _childChainHelper = newChildChainHelper;
         domain = keccak256(abi.encodePacked(newDomain));
         __Ownable2Step_init();
@@ -62,18 +65,8 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
     /**
      * @inheritdoc ICustomChildChainManager
      */
-    function finalizeGenesis() external onlyOwner {
-        // calling the library directly once fixes the coverage issue
-        // https://github.com/foundry-rs/foundry/issues/4854#issuecomment-1528897219
-        GenesisLib.finalize(_genesis);
-        emit GenesisFinalized(_genesis.set().length);
-    }
-
-    /**
-     * @inheritdoc ICustomChildChainManager
-     */
     function enableStaking() external onlyOwner {
-        _genesis.enableStaking();
+        enableStaked = true;
         emit StakingEnabled();
     }
 
@@ -89,7 +82,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
      * @inheritdoc ICustomChildChainManager
      */
     function onL2StateReceive(uint256 id, address sender, bytes calldata data) external {
-        if (msg.sender != _childChainHelper || sender != _childStakeModule) revert Unauthorized("_childChainHelper");
+        if (msg.sender != _childChainHelper || sender != _childStakeHandler) revert Unauthorized("_childChainHelper");
         if (bytes32(data[:32]) == _UNSTAKE_SIG) {
             (address validator, uint256 amount) = abi.decode(data[32:], (address, uint256));
             _unstake(validator, amount);
@@ -101,13 +94,6 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
             (address validator, address delegter, uint256 amount) = abi.decode(data[32:], (address, address, uint256));
             _undelegation(validator, delegter, amount);
         }
-    }
-
-    /**
-     * @inheritdoc ICustomChildChainManager
-     */
-    function genesisSet() external view returns (GenesisValidator[] memory) {
-        return _genesis.set();
     }
 
     /**
@@ -125,12 +111,10 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         bytes calldata pubKey,
         uint256[2] calldata blsKey
     ) internal override {
-        if (_genesis.gatheringGenesisValidators()) {
-            _genesis.insert(GenesisValidator(validator, benefit, amount, pubKey, blsKey));
-        } else if (_genesis.completed()) {
+        if (enableStaked) {
             _register(validator, benefit, pubKey, blsKey);
             _stateSender.syncState(
-                _childStakeModule, abi.encode(_STAKE_SIG, validator, amount, benefit, pubKey, blsKey)
+                _childStakeHandler, abi.encode(_STAKE_SIG, validator, amount, benefit, pubKey, blsKey)
             );
         } else {
             revert Unauthorized("Wait for genesis");
@@ -138,16 +122,8 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
     }
 
     function _onAddStake(address validator, uint256 amount) internal override onlyValidator(validator) {
-        if (_genesis.gatheringGenesisValidators()) {
-            if (_genesis.has(validator)) {
-                GenesisValidator memory v = _genesis.find(validator);
-                v.initialStake += amount;
-                _genesis.update(v);
-            } else {
-                revert Unauthorized("Invalid genesis");
-            }
-        } else if (_genesis.completed()) {
-            _stateSender.syncState(_childStakeModule, abi.encode(_ADDSTAKE_SIG, validator, amount));
+        if (enableStaked) {
+            _stateSender.syncState(_childStakeHandler, abi.encode(_ADDSTAKE_SIG, validator, amount));
         } else {
             revert Unauthorized("Wait for genesis");
         }
@@ -158,8 +134,8 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         override
         onlyValidator(validator)
     {
-        if (_genesis.completed()) {
-            _stateSender.syncState(_childStakeModule, abi.encode(_DELEGATE_SIG, validator, delegater, amount));
+        if (enableStaked) {
+            _stateSender.syncState(_childStakeHandler, abi.encode(_DELEGATE_SIG, validator, delegater, amount));
         } else {
             revert Unauthorized("Wait for genesis");
         }
@@ -200,7 +176,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
 
         // complete slashing on child chain
         _stateSender.syncState(
-            _childStakeModule, abi.encode(_SLASH_SIG, childChainEventId, validatorsToSlash, slashingPercentage)
+            _childStakeHandler, abi.encode(_SLASH_SIG, childChainEventId, validatorsToSlash, slashingPercentage)
         );
     }
 
