@@ -19,7 +19,8 @@ abstract contract RegistryManagerChildData {
     event ContractAdded(bytes32 indexed key, uint256 id, address _contract);
 
     // Highest child chain id allocated thus far. Child chain id 0x00 is an invalid id.
-    uint256 internal _counter;
+    // uint256 internal _counter;
+    mapping(uint256 => bool) internal childChainIds;
     // KEY => child chain id => contract address
     mapping(bytes32 => mapping(uint256 => address)) internal _contracts;
     // child chain contract address to child chain id.
@@ -34,21 +35,24 @@ abstract contract RegistryManagerChildData {
     /**
      * @notice Register a child chain manager contract and allocate a child chain id.
      * @param init Child chain contract init params.
-     * @return id Child chain id allocated for the child chain.
      */
-    function _registerChildChain(RegistryInit memory init) internal returns (uint256 id) {
+    function _registerChildChain(RegistryInit memory init) internal returns (bool) {
+        require(!_isChildChainId(init.childChainId), "RegistryManagerChildData: INVALID_CHILD_CHAIN_ID");
         require(init.token != address(0), "RegistryManagerChildData: INVALID_TOKEN_ADDRESS");
-        unchecked {
-            id = ++_counter;
-        }
-        _tokens[id] = init.token;
+
+        _tokens[init.childChainId] = init.token;
         _tokenize[init.token] = true;
-        _setChildChainContract(_STATE_SENDER, id, init.stateSender);
-        _setChildChainContract(_CHECKPOINT_MANAGER, id, init.checkpointManager);
-        _setChildChainContract(_CHILD_CHAIN_HELPER, id, init.childChainHelper);
-        _setChildChainContract(_CHILD_CHAIN_MANAGER, id, init.childChainManager);
-        _setChildChainContract(_STAKE_MANAGER, id, init.stakeManager);
-        _setChildChainContract(_DEPOSIT_MANAGER, id, init.depositManager);
+        _setChildChainContract(_STATE_SENDER, init.childChainId, init.stateSender);
+        _setChildChainContract(_CHECKPOINT_MANAGER, init.childChainId, init.checkpointManager);
+        _setChildChainContract(_CHILD_CHAIN_HELPER, init.childChainId, init.childChainHelper);
+        _setChildChainContract(_CHILD_CHAIN_MANAGER, init.childChainId, init.childChainManager);
+        _setChildChainContract(_STAKE_MANAGER, init.childChainId, init.stakeManager);
+        _setChildChainContract(_DEPOSIT_MANAGER, init.childChainId, init.depositManager);
+        return true;
+    }
+
+    function _isChildChainId(uint256 chainId) internal returns (bool) {
+        return childChainIds[chainId];
     }
 
     function _setChildChainContract(bytes32 _key, uint256 _id, address _address) internal {

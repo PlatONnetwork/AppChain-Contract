@@ -12,11 +12,9 @@ enum GenesisStatus {
 }
 
 struct GenesisValidator {
-    address validator; // maybe equals pubKey.signer
-    address benefit; // address of the benefit
+    address validator;
+    address owner; // address of the owner
     uint256 initialStake;
-    bytes pubKey; // ecdsa keySize: 64 bytes
-    uint256[2] blsKey; // bls keySize: 48 bytes
 }
 
 struct GenesisSet {
@@ -30,56 +28,24 @@ library GenesisLib {
     /**
      * @notice inserts a validator into the genesis set
      * @param self GenesisSet struct
-     * @param v validator info
+     * @param validator address of the validator
+     * @param owner owner of the validator
+     * @param stake amount to add to the validators genesis stake
      */
-    function insert(GenesisSet storage self, GenesisValidator memory v) internal {
+    function insert(GenesisSet storage self, address validator, address owner, uint256 stake) internal {
         assert(self.status == GenesisStatus.NOT_STARTED);
-        uint256 index = self.indices[v.validator];
+        uint256 index = self.indices[validator];
         if (index == 0) {
             // insert into set
             // use index starting with 1, 0 is empty by default
             index = self.genesisValidators.length + 1;
-            self.indices[v.validator] = index;
-            self.genesisValidators.push(v);
-        } else {
-            revert("validator already exists");
-        }
-    }
-
-    /**
-     * @notice updates a validator into the genesis set
-     * @param self GenesisSet struct
-     * @param v validator info
-     */
-    function update(GenesisSet storage self, GenesisValidator memory v) internal {
-        assert(self.status == GenesisStatus.NOT_STARTED);
-        uint256 index = self.indices[v.validator];
-        if (index == 0) {
-            revert("not found validator");
+            self.indices[validator] = index;
+            self.genesisValidators.push(GenesisValidator(validator, owner, stake));
         } else {
             // update values
-            GenesisValidator storage genesisValidator = self.genesisValidators[_indexOf(self, v.validator)];
-            genesisValidator.benefit = v.benefit;
-            genesisValidator.initialStake += v.initialStake;
-            genesisValidator.pubKey = v.pubKey;
-            genesisValidator.blsKey = v.blsKey;
+            GenesisValidator storage genesisValidator = self.genesisValidators[_indexOf(self, validator)];
+            genesisValidator.initialStake += stake;
         }
-    }
-
-    function find(GenesisSet storage self, address validator) internal view returns (GenesisValidator memory v) {
-        assert(self.status == GenesisStatus.NOT_STARTED);
-        uint256 index = self.indices[validator];
-        if (index == 0) {
-            revert("not found validator");
-        } else {
-            // update values
-            v = self.genesisValidators[_indexOf(self, validator)];
-            return v;
-        }
-    }
-
-    function has(GenesisSet storage self, address validator) internal view returns (bool) {
-        return self.indices[validator] != 0;
     }
 
     /**

@@ -16,6 +16,8 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
     using UtilLib for bytes;
 
     IRegistryManager public registryManager;
+    uint256 public minStake;
+    uint256 public minDelegate;
 
     modifier onlyChildChainManager() {
         uint256 id = registryManager.idFor(address(this));
@@ -23,20 +25,24 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
         _;
     }
 
-    function initialize(address _registryManager) public initializer {
+    function initialize(address _registryManager, uint256 _minStake, uint256 _minDelegate) public initializer {
         registryManager = IRegistryManager(_registryManager);
+        minStake = _minStake;
+        minDelegate = _minDelegate;
     }
 
     /**
      * @inheritdoc IStakeManager
      */
     function stakeFor(ValidatorStake calldata stake) external {
+        require(stake.stakeAmount >= minStake, "INVALID_STAKE_AMOUNT");
+        require(stake.commissionRate <= MAX_COMMISION_RATE, "INVALID_COMMISSION_RATE");
         uint256 id = registryManager.idFor(address(this));
         IERC20(registryManager.tokenOf(id)).safeTransferFrom(_msgSender(), address(this), stake.stakeAmount);
         address validator = (stake.pubKey)._getSignerFromPubKey();
         _addStake(validator, stake.stakeAmount);
         IChildChainManager manager = IChildChainManager(registryManager.getChildChainManager(id));
-        manager.onStake(validator, stake.stakeAmount, stake.benefit, stake.pubKey, stake.blsKey);
+        manager.onStake(validator, stake.owner, stake.stakeAmount, stake.commissionRate, stake.pubKey, stake.blsKey);
         emit StakeAdded(validator, stake.stakeAmount);
     }
 
@@ -62,6 +68,7 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
      * @inheritdoc IStakeManager
      */
     function delegateFor(address validator, address delegater, uint256 amount) external {
+        require(amount >= minDelegate, "INVALID_DELEGATE_AMOUNT");
         uint256 id = registryManager.idFor(address(this));
         IERC20(registryManager.tokenOf(id)).safeTransferFrom(_msgSender(), address(this), amount);
         _addDelegation(validator, _msgSender(), amount);

@@ -10,6 +10,8 @@ import "@openzeppelin/contracts/utils/math/SafeMath.sol";
 abstract contract StakeManagerStakingData {
     using SafeMath for uint256;
 
+    uint256 constant MAX_COMMISION_RATE = 100; // 100%
+
     uint256 internal _totalStake;
     uint256 internal _totalDelegation;
     // validator  => stake amount

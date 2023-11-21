@@ -1,6 +1,7 @@
 pragma solidity ^0.8.20;
 
 struct RegistryInit {
+    uint256 childChainId;
     address token;
     address stateSender;
     address checkpointManager;
@@ -14,7 +15,7 @@ struct RegistryInit {
 interface IRegistryManager {
     event RegistryFactorySet(address _factory);
 
-    function registerChildChain(RegistryInit calldata init) external returns (uint256);
+    function registerChildChain(RegistryInit calldata init) external returns (bool);
 
     function getStateSender(uint256 id) external view returns (address);
 

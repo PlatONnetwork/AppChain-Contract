@@ -19,7 +19,7 @@ contract RegistryManager is Ownable2StepUpgradeable, IRegistryManager, RegistryM
         emit RegistryFactorySet(factory);
     }
 
-    function registerChildChain(RegistryInit calldata init) external override onlyOperator returns (uint256) {
+    function registerChildChain(RegistryInit calldata init) external override onlyOperator returns (bool) {
         return _registerChildChain(init);
     }
 

@@ -20,12 +20,13 @@ struct Epoch {
 
 interface IStakeHandler is IL1StateReceiver {
     event NewEpoch(uint256 indexed id, uint256 indexed startBlock, uint256 indexed endBlock, bytes32 epochRoot);
-    event Slashed(uint256 indexed exitId, address[] validators);
+    event Slashed(uint256 indexed exitId, address[] validators, uint256[] amounts);
     event UnStaked(address validator);
     event UnDelegated(address validator, address delegater);
-    // @todo maybe deleted
-    event WithdrawalRegistered(address indexed account, uint256 amount);
-    event Withdrawal(address indexed account, uint256 amount);
+    event StakeWithdrawalRegistered(address indexed account, uint256 amount);
+    event StakeWithdrawal(address indexed account, uint256 amount);
+    event DelegateWithdrawalRegistered(address indexed account, address indexed validator, uint256 amount);
+    event DelegateWithdrawal(address indexed account, address indexed validator, uint256 amount);
 
     /// @notice commits a new epoch
     /// @dev system call
@@ -40,12 +41,12 @@ interface IStakeHandler is IL1StateReceiver {
 
     /// @notice allows a validator to announce their intention to withdraw a given amount of tokens
     /// @dev initializes a waiting period before the tokens can be withdrawn
-    function unstake(uint256 amount) external;
+    function unstake(address validator, uint256 amount) external;
 
     function undelegate(address validator, uint256 amount) external;
 
     /// @notice allows a validator to complete a withdrawal
-    function withdrawUnstake() external; // only validator call
+    function withdrawUnstake() external; // only owner of validator call
 
     function withdrawUndelegate() external; // only delegater call
 
@@ -54,7 +55,7 @@ interface IStakeHandler is IL1StateReceiver {
      * @param account The account to calculate amount for
      * @return Amount withdrawable
      */
-    function withdrawableOfStake(address account) external view returns (uint256); // only benefit of validator call
+    function withdrawableOfStake(address account) external view returns (uint256); // only owner of validator call
 
     function withdrawableOfDelegate(address account) external view returns (uint256); // only delegater call
 
@@ -63,7 +64,7 @@ interface IStakeHandler is IL1StateReceiver {
      * @param account The account to calculate amount for
      * @return Amount not yet withdrawable
      */
-    function pendingWithdrawalsOfStake(address account) external view returns (uint256); // only benefit of validator call
+    function pendingWithdrawalsOfStake(address account) external view returns (uint256); // only owner of validator call
 
     function pendingWithdrawalsOfDelegate(address account) external view returns (uint256); // only delegater call
 }

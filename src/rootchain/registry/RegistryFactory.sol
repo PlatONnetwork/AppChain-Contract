@@ -52,6 +52,9 @@ contract RegistryFactory is Context {
     }
 
     struct CreateOption {
+        uint256 childChainId;
+        uint256 minStake;
+        uint256 minDelegate;
         address admin;
         address owner;
         address token;
@@ -64,8 +67,10 @@ contract RegistryFactory is Context {
     }
 
     enum IssuanceOption {
-        L1_TO_L2,
-        L2_TO_L1
+        NONE,
+        ONLY_L1,
+        ONLY_L2,
+        BOTH
     }
 
     constructor(InitializeParams memory params) {
@@ -92,7 +97,7 @@ contract RegistryFactory is Context {
         IBLS bls = IBLS(address(new BLS()));
         DepositManagerProxy depositManagerProxy;
         WithdrawHandlerProxy withdrawHandlerProxy;
-        if (option.issuanceOp == IssuanceOption.L1_TO_L2) {
+        if (option.issuanceOp == IssuanceOption.ONLY_L1) {
             depositManagerProxy = new DepositManagerProxy(_depositManagerTemplete);
         } else {
             withdrawHandlerProxy = new WithdrawHandlerProxy(_withdrawHandlerTemplete);
@@ -114,17 +119,21 @@ contract RegistryFactory is Context {
         // depositManagerProxy.transferOwnership(option.owner);
         // withdrawHandlerProxy.transferOwnership(option.owner);
 
-        id = _registryManager.registerChildChain(
-            RegistryInit(
-                option.token,
-                address(stateSender),
-                address(checkpointManagerProxy),
-                address(childChainHelperProxy),
-                address(childChainManagerProxy),
-                address(stakeManagerProxy),
-                address(depositManagerProxy),
-                address(withdrawHandlerProxy)
-            )
+        require(
+            _registryManager.registerChildChain(
+                RegistryInit(
+                    option.childChainId,
+                    option.token,
+                    address(stateSender),
+                    address(checkpointManagerProxy),
+                    address(childChainHelperProxy),
+                    address(childChainManagerProxy),
+                    address(stakeManagerProxy),
+                    address(depositManagerProxy),
+                    address(withdrawHandlerProxy)
+                )
+            ),
+            "register childChain failed"
         );
 
         // initialize proxies
@@ -162,7 +171,10 @@ contract RegistryFactory is Context {
         // initialize StakeManagerProxy
         (success, data) = address(stakeManagerProxy).call{gas: gasleft()}(
             abi.encodeWithSelector(
-                StakeManager(address(stakeManagerProxy)).initialize.selector, address(_registryManager)
+                StakeManager(address(stakeManagerProxy)).initialize.selector,
+                address(_registryManager),
+                option.minStake,
+                option.minDelegate
             )
         );
         require(success, string.concat("StakeManager initialize failed: ", string(data)));

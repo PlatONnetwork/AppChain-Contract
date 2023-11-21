@@ -18,12 +18,12 @@ contract StakeHandler is IStakeHandler {
 
     /// @notice allows a validator to announce their intention to withdraw a given amount of tokens
     /// @dev initializes a waiting period before the tokens can be withdrawn
-    function unstake(uint256 amount) external {}
+    function unstake(address validator, uint256 amount) external {}
 
     function undelegate(address validator, uint256 amount) external {}
 
     /// @notice allows a validator to complete a withdrawal
-    function withdrawUnstake() external {} // only validator call
+    function withdrawUnstake() external {} // only owner of validator call
 
     function withdrawUndelegate() external {} // only delegater call
 
@@ -34,7 +34,7 @@ contract StakeHandler is IStakeHandler {
      */
     function withdrawableOfStake(address account) external view returns (uint256) {
         return 0;
-    } // only benefit of validator call
+    } // only owner of validator call
 
     function withdrawableOfDelegate(address account) external view returns (uint256) {
         return 0;
@@ -47,7 +47,7 @@ contract StakeHandler is IStakeHandler {
      */
     function pendingWithdrawalsOfStake(address account) external view returns (uint256) {
         return 0;
-    } // only benefit of validator call
+    } // only owner of validator call
 
     function pendingWithdrawalsOfDelegate(address account) external view returns (uint256) {
         return 0;

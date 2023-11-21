@@ -4,8 +4,9 @@ pragma solidity ^0.8.20;
 import "../../../interfaces/rootchain/staking/IChildChainManager.sol";
 
 struct ValidatorStake {
-    address benefit;
+    address owner;
     uint256 stakeAmount;
+    uint256 commissionRate;
     bytes pubKey; // ecdsa keySize: 64 bytes --- uint256[2] pubKey(x,y)
     uint256[2] blsKey; // bls keySize: 48 bytes   --- uint256[2] blsKey(x,y)
 }

@@ -28,9 +28,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
 
     bytes32 public domain;
 
-    // GenesisSet private _genesis;
-
-    bool public enableStaked;
+    GenesisSet private _genesis;
 
     mapping(address => Validator) public validators;
 
@@ -65,8 +63,18 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
     /**
      * @inheritdoc ICustomChildChainManager
      */
+    function finalizeGenesis() external onlyOwner {
+        // calling the library directly once fixes the coverage issue
+        // https://github.com/foundry-rs/foundry/issues/4854#issuecomment-1528897219
+        GenesisLib.finalize(_genesis);
+        emit GenesisFinalized(_genesis.set().length);
+    }
+
+    /**
+     * @inheritdoc ICustomChildChainManager
+     */
     function enableStaking() external onlyOwner {
-        enableStaked = true;
+        _genesis.enableStaking();
         emit StakingEnabled();
     }
 
@@ -106,15 +114,18 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
 
     function _onStake(
         address validator,
+        address owner,
         uint256 amount,
-        address benefit,
+        uint256 commissionRate,
         bytes calldata pubKey,
         uint256[2] calldata blsKey
     ) internal override {
-        if (enableStaked) {
-            _register(validator, benefit, pubKey, blsKey);
+        if (_genesis.gatheringGenesisValidators()) {
+            _genesis.insert(validator, owner, amount);
+        } else if (_genesis.completed()) {
+            _register(validator, owner, pubKey, blsKey);
             _stateSender.syncState(
-                _childStakeHandler, abi.encode(_STAKE_SIG, validator, amount, benefit, pubKey, blsKey)
+                _childStakeHandler, abi.encode(_STAKE_SIG, validator, owner, amount, commissionRate, blsKey, pubKey)
             );
         } else {
             revert Unauthorized("Wait for genesis");
@@ -122,7 +133,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
     }
 
     function _onAddStake(address validator, uint256 amount) internal override onlyValidator(validator) {
-        if (enableStaked) {
+        if (_genesis.completed()) {
             _stateSender.syncState(_childStakeHandler, abi.encode(_ADDSTAKE_SIG, validator, amount));
         } else {
             revert Unauthorized("Wait for genesis");
@@ -134,7 +145,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         override
         onlyValidator(validator)
     {
-        if (enableStaked) {
+        if (_genesis.completed()) {
             _stateSender.syncState(_childStakeHandler, abi.encode(_DELEGATE_SIG, validator, delegater, amount));
         } else {
             revert Unauthorized("Wait for genesis");
@@ -187,15 +198,15 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         }
     }
 
-    function _register(address _validator, address benefit, bytes memory pubKey, uint256[2] memory blsKey) internal {
+    function _register(address _validator, address owner, bytes memory pubKey, uint256[2] memory blsKey) internal {
         Validator storage validator = validators[_validator];
         if (validator.isActive) revert Unauthorized("ACTIVATED VALIDATOR");
         // _verifyValidatorRegistration(msg.sender, signature, pubkey);
-        validator.benefit = benefit;
+        validator.owner = owner;
         validator.pubKey = pubKey;
         validator.blsKey = blsKey;
         validator.isActive = true;
-        emit ValidatorRegistered(msg.sender, benefit, pubKey, blsKey);
+        emit ValidatorRegistered(msg.sender, owner, pubKey, blsKey);
     }
 
     // slither-disable-next-line unused-state,naming-convention

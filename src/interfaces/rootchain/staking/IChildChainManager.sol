@@ -12,8 +12,9 @@ interface IChildChainManager {
     /// @notice called when a validator stakes
     function onStake(
         address validator,
+        address owner,
         uint256 amount,
-        address benefit,
+        uint256 commissionRate,
         bytes calldata pubKey,
         uint256[2] calldata blsKey
     ) external;
