@@ -16,12 +16,12 @@ contract L2StateSender is IStateSender {
      * @param data Data to use in message call to recipient
      */
     function syncState(address receiver, bytes calldata data) external {
-        // check receiver
-        require(receiver != address(0), "INVALID_RECEIVER");
-        // check data length
-        require(data.length <= MAX_LENGTH, "EXCEEDS_MAX_LENGTH");
+        // // check receiver
+        // require(receiver != address(0), "INVALID_RECEIVER");
+        // // check data length
+        // require(data.length <= MAX_LENGTH, "EXCEEDS_MAX_LENGTH");
 
-        emit L2StateSynced(++counter, msg.sender, receiver, data);
+        // emit L2StateSynced(++counter, msg.sender, receiver, data);
     }
 
     // slither-disable-next-line unused-state,naming-convention
