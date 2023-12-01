@@ -61,15 +61,16 @@ contract CheckpointManager is ICheckpointManager, Initializable {
         require(currentValidatorSetHash == checkpointMetadata.currentValidatorSetHash, "INVALID_VALIDTOR_SET_HASH");
 
         bytes32 nextValidatorSetHash = keccak256(abi.encode(newValidatorSet));
-        bytes[] memory checkpointData = new bytes[](8);
-        checkpointData[0] = uint256(checkpoint.epoch).encodeUint();
-        checkpointData[1] = uint256(checkpoint.viewNumber).encodeUint();
-        checkpointData[2] = uint256(checkpointMetadata.blockIndex).encodeUint();
-        checkpointData[3] = uint256(checkpoint.blockNumber).encodeUint();
-        checkpointData[4] = abi.encodePacked(checkpointMetadata.blockHash).encodeBytes();
-        checkpointData[5] = abi.encodePacked(checkpointMetadata.currentValidatorSetHash).encodeBytes();
-        checkpointData[6] = abi.encodePacked(nextValidatorSetHash).encodeBytes();
-        checkpointData[7] = abi.encodePacked(checkpoint.eventRoot).encodeBytes();
+        bytes[] memory checkpointData = new bytes[](9);
+        checkpointData[0] = chainId.encodeUint();
+        checkpointData[1] = uint256(checkpoint.epoch).encodeUint();
+        checkpointData[2] = uint256(checkpoint.viewNumber).encodeUint();
+        checkpointData[3] = uint256(checkpointMetadata.blockIndex).encodeUint();
+        checkpointData[4] = uint256(checkpoint.blockNumber).encodeUint();
+        checkpointData[5] = abi.encodePacked(checkpointMetadata.blockHash).encodeBytes();
+        checkpointData[6] = abi.encodePacked(checkpointMetadata.currentValidatorSetHash).encodeBytes();
+        checkpointData[7] = abi.encodePacked(nextValidatorSetHash).encodeBytes();
+        checkpointData[8] = abi.encodePacked(checkpoint.eventRoot).encodeBytes();
 
         bytes32 extendHash = keccak256(checkpointData.encodeList());
         bool isMember = extendHash.checkMembership(leafIndex, checkpoint.extendRoot, proof);
