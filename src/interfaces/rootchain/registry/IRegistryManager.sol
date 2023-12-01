@@ -15,6 +15,8 @@ struct RegistryInit {
 interface IRegistryManager {
     event RegistryFactorySet(address _factory);
 
+    function isChildChainId(uint256 chainId) external returns (bool);
+
     function registerChildChain(RegistryInit calldata init) external returns (bool);
 
     function getStateSender(uint256 id) external view returns (address);

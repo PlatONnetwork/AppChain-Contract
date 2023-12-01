@@ -7,7 +7,7 @@ contract L2StateSender is IStateSender {
     uint256 public constant MAX_LENGTH = 2048;
     uint256 public counter;
 
-    event L2StateSynced(uint256 indexed id, address indexed sender, address indexed receiver, bytes data);
+    event L2StateSynced(uint256 indexed id, address indexed sender, address indexed receiver, bytes callData);
 
     /**
      * @notice Emits an event which is indexed by v3 validators and submitted as a commitment on L1

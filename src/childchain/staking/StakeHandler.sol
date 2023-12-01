@@ -5,10 +5,6 @@ import "../../interfaces/childchain/staking/IStakeHandler.sol";
 contract StakeHandler is IStakeHandler {
     function onStateReceive(uint256 id, address sender, bytes calldata data) external {}
 
-    /// @notice commits a new epoch
-    /// @dev system call
-    function commitEpoch(uint256 id, Epoch calldata epoch, uint256 epochSize) external {}
-
     /// @notice initialises slashing process
     /// @dev system call,
     /// @dev given list of validators are slashed on L2
@@ -23,33 +19,33 @@ contract StakeHandler is IStakeHandler {
     function undelegate(address validator, uint256 amount) external {}
 
     /// @notice allows a validator to complete a withdrawal
-    function withdrawUnstake() external {} // only owner of validator call
+    function withdrawUnstake(address validator) external {} // only owner of validator call
 
-    function withdrawUndelegate() external {} // only delegater call
+    function withdrawUndelegate(address validator) external {} // only delegater call
 
     /**
      * @notice Calculates how much can be withdrawn for account in this epoch.
-     * @param account The account to calculate amount for
+     * @param validator The validator to calculate amount for
      * @return Amount withdrawable
      */
-    function withdrawableOfStake(address account) external view returns (uint256) {
+    function withdrawableOfStake(address validator) external view returns (uint256) {
         return 0;
-    } // only owner of validator call
+    }
 
-    function withdrawableOfDelegate(address account) external view returns (uint256) {
+    function withdrawableOfDelegate(address validator, address delegater) external view returns (uint256) {
         return 0;
-    } // only delegater call
+    }
 
     /**
      * @notice Calculates how much is yet to become withdrawable for account.
-     * @param account The account to calculate amount for
+     * @param validator The validator to calculate amount for
      * @return Amount not yet withdrawable
      */
-    function pendingWithdrawalsOfStake(address account) external view returns (uint256) {
+    function pendingWithdrawalsOfStake(address validator) external view returns (uint256) {
         return 0;
-    } // only owner of validator call
+    }
 
-    function pendingWithdrawalsOfDelegate(address account) external view returns (uint256) {
+    function pendingWithdrawalsOfDelegate(address validator, address delegater) external view returns (uint256) {
         return 0;
-    } // only delegater call
+    }
 }
