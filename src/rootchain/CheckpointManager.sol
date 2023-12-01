@@ -45,7 +45,6 @@ contract CheckpointManager is ICheckpointManager, Initializable {
         bls = newBls;
         // slither-disable-start events-maths
         chainId = chainId_;
-        currentValidatorSetLength = newValidatorSet.length;
         _setNewValidatorSet(newValidatorSet);
         // slither-disable-end events-maths
     }
@@ -62,15 +61,16 @@ contract CheckpointManager is ICheckpointManager, Initializable {
         require(currentValidatorSetHash == checkpointMetadata.currentValidatorSetHash, "INVALID_VALIDTOR_SET_HASH");
 
         bytes32 nextValidatorSetHash = keccak256(abi.encode(newValidatorSet));
-        bytes[] memory checkpointData = new bytes[](8);
-        checkpointData[0] = uint256(checkpoint.epoch).encodeUint();
-        checkpointData[1] = uint256(checkpoint.viewNumber).encodeUint();
-        checkpointData[2] = uint256(checkpointMetadata.blockIndex).encodeUint();
-        checkpointData[3] = uint256(checkpoint.blockNumber).encodeUint();
-        checkpointData[4] = abi.encodePacked(checkpointMetadata.blockHash).encodeBytes();
-        checkpointData[5] = abi.encodePacked(checkpointMetadata.currentValidatorSetHash).encodeBytes();
-        checkpointData[6] = abi.encodePacked(nextValidatorSetHash).encodeBytes();
-        checkpointData[7] = abi.encodePacked(checkpoint.eventRoot).encodeBytes();
+        bytes[] memory checkpointData = new bytes[](9);
+        checkpointData[0] = chainId.encodeUint();
+        checkpointData[1] = uint256(checkpoint.epoch).encodeUint();
+        checkpointData[2] = uint256(checkpoint.viewNumber).encodeUint();
+        checkpointData[3] = uint256(checkpointMetadata.blockIndex).encodeUint();
+        checkpointData[4] = uint256(checkpoint.blockNumber).encodeUint();
+        checkpointData[5] = abi.encodePacked(checkpointMetadata.blockHash).encodeBytes();
+        checkpointData[6] = abi.encodePacked(checkpointMetadata.currentValidatorSetHash).encodeBytes();
+        checkpointData[7] = abi.encodePacked(nextValidatorSetHash).encodeBytes();
+        checkpointData[8] = abi.encodePacked(checkpoint.eventRoot).encodeBytes();
 
         bytes32 extendHash = keccak256(checkpointData.encodeList());
         bool isMember = extendHash.checkMembership(leafIndex, checkpoint.extendRoot, proof);
@@ -173,13 +173,14 @@ contract CheckpointManager is ICheckpointManager, Initializable {
      */
     function _verifySignature(bytes32 message, bytes calldata signature, bytes calldata bitmap) private view {
         uint256 length = currentValidatorSetLength;
-        uint256[2] memory aggPubkey;
+        IBLS.G1Point memory aggPublicKey;
         for (uint256 i = 0; i < length;) {
             if (_getValueFromBitmap(bitmap, i)) {
                 if (i == 0) {
-                    aggPubkey = currentValidatorSet[i].blsKey;
+                    aggPublicKey = bls.decodeG1Point(currentValidatorSet[i].blsKey);
                 } else {
-                    aggPubkey = bls.pubkeyAdd(aggPubkey, currentValidatorSet[i].blsKey);
+                    IBLS.G1Point memory g1 = bls.decodeG1Point(currentValidatorSet[i].blsKey);
+                    aggPublicKey = bls.g1Add(aggPublicKey, g1);
                 }
             }
             unchecked {
@@ -187,7 +188,7 @@ contract CheckpointManager is ICheckpointManager, Initializable {
             }
         }
 
-        bool result = bls.verify(aggPubkey, message, signature);
+        bool result = bls.verify(aggPublicKey, message, signature);
         require(result, "SIGNATURE_VERIFICATION_FAILED");
     }
 
@@ -196,6 +197,7 @@ contract CheckpointManager is ICheckpointManager, Initializable {
         currentValidatorSetLength = length;
         currentValidatorSetHash = keccak256(abi.encode(newValidatorSet));
         for (uint256 i = 0; i < length; ++i) {
+            require(newValidatorSet[i].blsKey.length == 96, "incorrectly sized public key");
             currentValidatorSet[i] = newValidatorSet[i];
         }
     }

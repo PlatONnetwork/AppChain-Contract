@@ -24,7 +24,7 @@ interface ICheckpointManager {
 
     struct Validator {
         address _address;
-        uint256[2] blsKey;
+        bytes blsKey;
     }
 
     /**
