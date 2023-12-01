@@ -12,14 +12,7 @@ struct ValidatorInit {
     uint256[2] blsKey; // bls keySize: 48 bytes
 }
 
-struct Epoch {
-    uint256 startBlock;
-    uint256 endBlock;
-    bytes32 epochRoot;
-}
-
 interface IStakeHandler is IL1StateReceiver {
-    event NewEpoch(uint256 indexed id, uint256 indexed startBlock, uint256 indexed endBlock, bytes32 epochRoot);
     event Slashed(uint256 indexed exitId, address[] validators, uint256[] amounts);
     event UnStaked(address validator);
     event UnDelegated(address validator, address delegater);
@@ -27,10 +20,6 @@ interface IStakeHandler is IL1StateReceiver {
     event StakeWithdrawal(address indexed account, uint256 amount);
     event DelegateWithdrawalRegistered(address indexed account, address indexed validator, uint256 amount);
     event DelegateWithdrawal(address indexed account, address indexed validator, uint256 amount);
-
-    /// @notice commits a new epoch
-    /// @dev system call
-    function commitEpoch(uint256 id, Epoch calldata epoch, uint256 epochSize) external;
 
     /// @notice initialises slashing process
     /// @dev system call,
@@ -46,25 +35,25 @@ interface IStakeHandler is IL1StateReceiver {
     function undelegate(address validator, uint256 amount) external;
 
     /// @notice allows a validator to complete a withdrawal
-    function withdrawUnstake() external; // only owner of validator call
+    function withdrawUnstake(address validator) external; // only owner of validator call
 
-    function withdrawUndelegate() external; // only delegater call
+    function withdrawUndelegate(address validator) external; // only delegater call
 
     /**
      * @notice Calculates how much can be withdrawn for account in this epoch.
-     * @param account The account to calculate amount for
+     * @param validator The account to calculate amount for
      * @return Amount withdrawable
      */
-    function withdrawableOfStake(address account) external view returns (uint256); // only owner of validator call
+    function withdrawableOfStake(address validator) external view returns (uint256);
 
-    function withdrawableOfDelegate(address account) external view returns (uint256); // only delegater call
+    function withdrawableOfDelegate(address validator, address delegater) external view returns (uint256);
 
     /**
      * @notice Calculates how much is yet to become withdrawable for account.
-     * @param account The account to calculate amount for
+     * @param validator The validator to calculate amount for
      * @return Amount not yet withdrawable
      */
-    function pendingWithdrawalsOfStake(address account) external view returns (uint256); // only owner of validator call
+    function pendingWithdrawalsOfStake(address validator) external view returns (uint256);
 
-    function pendingWithdrawalsOfDelegate(address account) external view returns (uint256); // only delegater call
+    function pendingWithdrawalsOfDelegate(address validator, address delegater) external view returns (uint256);
 }

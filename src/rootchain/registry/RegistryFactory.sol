@@ -87,6 +87,7 @@ contract RegistryFactory is Context {
     // @param option
     // @return
     function create(CreateOption calldata option) public returns (uint256 id) {
+        require(!(_registryManager.isChildChainId(option.childChainId)), "chainId already set");
         require(!(_registryManager.tokenizeOf(option.token)), "token already set");
         // deploy managers
         StateSender stateSender = new StateSender();

@@ -170,12 +170,18 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
     ) internal {
         uint256 length = validatorsToSlash.length;
         uint256 totalSlashedAmount;
+
+        // @todo amounts = []uint256
+
+        uint256[] memory amountsToSlash = new uint256[](length);
+
         for (uint256 i = 0; i < length;) {
             uint256 slashedAmount = (_stakeManager.stakeOf(validatorsToSlash[i]) * slashingPercentage) / 100;
             // slither-disable-next-line reentrancy-benign,reentrancy-events,reentrancy-no-eth
             _stakeManager.slashStakeOf(validatorsToSlash[i], slashedAmount);
             _removeIfValidatorUnstaked(validatorsToSlash[i]);
             totalSlashedAmount += slashedAmount;
+            amountsToSlash[i] = slashedAmount;
             unchecked {
                 ++i;
             }
@@ -187,7 +193,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
 
         // complete slashing on child chain
         _stateSender.syncState(
-            _childStakeHandler, abi.encode(_SLASH_SIG, childChainEventId, validatorsToSlash, slashingPercentage)
+            _childStakeHandler, abi.encode(_SLASH_SIG, childChainEventId, validatorsToSlash, amountsToSlash)
         );
     }
 
