@@ -171,8 +171,6 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         uint256 length = validatorsToSlash.length;
         uint256 totalSlashedAmount;
 
-        // @todo amounts = []uint256
-
         uint256[] memory amountsToSlash = new uint256[](length);
 
         for (uint256 i = 0; i < length;) {
