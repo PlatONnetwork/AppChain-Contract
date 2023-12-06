@@ -118,7 +118,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         uint256 amount,
         uint256 commissionRate,
         bytes calldata pubKey,
-        uint256[2] calldata blsKey
+        bytes calldata blsKey
     ) internal override {
         if (_genesis.gatheringGenesisValidators()) {
             _genesis.insert(validator, owner, amount);
@@ -202,7 +202,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         }
     }
 
-    function _register(address _validator, address owner, bytes memory pubKey, uint256[2] memory blsKey) internal {
+    function _register(address _validator, address owner, bytes memory pubKey, bytes memory blsKey) internal {
         Validator storage validator = validators[_validator];
         if (validator.isActive) revert Unauthorized("ACTIVATED VALIDATOR");
         // _verifyValidatorRegistration(msg.sender, signature, pubkey);

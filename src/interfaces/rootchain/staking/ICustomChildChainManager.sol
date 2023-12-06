@@ -3,24 +3,15 @@ pragma solidity ^0.8.20;
 
 import "../../../lib/GenesisLib.sol";
 
-// struct Validator {
-//     bytes blsKey;
-//     uint256 stake;
-//     bool isWhitelisted;
-//     bool isActive;
-// }
-
 struct Validator {
     address owner;
     bytes pubKey;
-    uint256[2] blsKey; // uint256[2]  blsKey(x,y)
+    bytes blsKey; //  blsKey(x,y)
     bool isActive;
 }
 
 interface ICustomChildChainManager {
-    // event AddedToWhitelist(address indexed validator);
-    // event RemovedFromWhitelist(address indexed validator);
-    event ValidatorRegistered(address indexed validator, address owner, bytes pubKey, uint256[2] blsKey);
+    event ValidatorRegistered(address indexed validator, address owner, bytes pubKey, bytes blsKey);
     event ValidatorDeactivated(address indexed validator);
     event GenesisFinalized(uint256 amountValidators);
     event StakingEnabled();

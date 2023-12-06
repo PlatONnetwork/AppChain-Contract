@@ -1,26 +1,22 @@
 pragma solidity ^0.8.20;
 
-struct Uptime {
-    address validator;
-    uint256 signedBlocks;
-}
-
 interface IRewardManager {
     event RewardDistributed(uint256 indexed epochId, uint256 totalReward);
-
-    // /// @notice distributes reward for the given epoch
-    // /// @dev transfers funds from sender to this contract
-    // /// @param uptime uptime data for every validator
-    // function distributeRewardFor(uint256 epochId, Uptime[] calldata uptime, uint256 epochSize) external;
+    event EpochReward(uint256 indexed epochId, address[] validators, uint256[] amounts);
+    event BlockReward(uint256 indexed epochId, address[] validators, uint256[] amounts);
+    event ValidatorRewardWithdrawal(address indexed validator, uint256 amount, address caller);
+    event DelegaterRewardWithdrawal(address indexed validator, uint256 amount, address caller);
 
     /// @notice withdraws pending rewards for the sender (validator)
-    function withdrawStakeReward() external; // only stake benefit call
+    function withdrawValidatorReward(address validator) external; // only owner of validator call
 
-    function withdrawDelegateReward() external; // only delegater call
+    function withdrawDelegaterReward(address validator) external; // only delegater call
 
-    /// @notice returns the total reward paid for the given epoch
+    /// @notice returns the total reward (epoch reward and blocks reward) paid for the given epoch
     function paidRewardPerEpoch(uint256 epochId) external view returns (uint256);
 
     /// @notice returns the pending reward for the given account(validator)
-    function pendingRewards(address account) external view returns (uint256);
+    function pendingValidatorRewards(address validator) external view returns (uint256);
+
+    function pendingDelegaterRewards(address validator) external view returns (uint256);
 }

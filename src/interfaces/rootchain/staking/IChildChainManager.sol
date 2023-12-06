@@ -16,7 +16,7 @@ interface IChildChainManager {
         uint256 amount,
         uint256 commissionRate,
         bytes calldata pubKey,
-        uint256[2] calldata blsKey
+        bytes calldata blsKey
     ) external;
 
     function onAddStake(address validator, uint256 amount) external;
