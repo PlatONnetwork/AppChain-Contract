@@ -1,24 +1,25 @@
 pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/utils/Context.sol";
-import "../proxy/ExitHelperProxy.sol";
-import "../proxy/ChildChainManagerProxy.sol";
-import "../proxy/StakeManagerProxy.sol";
-import "../proxy/DepositManagerProxy.sol";
-import "../proxy/WithdrawHandlerProxy.sol";
-import "../StateSender.sol";
-import "../CheckpointManager.sol";
-import "../ExitHelper.sol";
-import "../staking/ChildChainManager.sol";
-import "../staking/CustomChildChainManager.sol";
-import "../staking/StakeManager.sol";
-import "../deposit/DepositManager.sol";
-import "../withdraw/WithdrawHandler.sol";
-import "./RegistryManager.sol";
-import "../../common/BLS.sol";
-import "../../interfaces/rootchain/registry/IRegistryManager.sol";
-import "../../interfaces/common/IBLS.sol";
-import "../../interfaces/common/IStateSender.sol";
+import {ExitHelperProxy} from "../proxy/ExitHelperProxy.sol";
+import {ChildChainManagerProxy} from "../proxy/ChildChainManagerProxy.sol";
+import {StakeManagerProxy} from "../proxy/StakeManagerProxy.sol";
+import {DepositManagerProxy} from "../proxy/DepositManagerProxy.sol";
+import {WithdrawHandlerProxy} from "../proxy/WithdrawHandlerProxy.sol";
+import {StateSender} from "../StateSender.sol";
+import {CheckpointManager} from "../CheckpointManager.sol";
+import {ExitHelper} from "../ExitHelper.sol";
+import {ChildChainManager} from "../staking/ChildChainManager.sol";
+import {CustomChildChainManager} from "../staking/CustomChildChainManager.sol";
+import {StakeManager} from "../staking/StakeManager.sol";
+import {DepositManager} from "../deposit/DepositManager.sol";
+import {WithdrawHandler} from "../withdraw/WithdrawHandler.sol";
+import {RegistryManager} from "./RegistryManager.sol";
+import {BLS} from "../../common/BLS.sol";
+import {ICheckpointManager} from "../../interfaces/rootchain/ICheckpointManager.sol";
+import {IRegistryManager, RegistryInit} from "../../interfaces/rootchain/registry/IRegistryManager.sol";
+import {IBLS} from "../../interfaces/common/IBLS.sol";
+import {IStateSender} from "../../interfaces/common/IStateSender.sol";
 
 contract RegistryFactory is Context {
     event ChildChainCreated(

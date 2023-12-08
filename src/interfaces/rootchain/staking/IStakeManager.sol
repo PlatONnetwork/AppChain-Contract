@@ -27,7 +27,7 @@ interface IStakeManager {
     /// @notice called by a validator to stake for a child chain
     function stakeFor(ValidatorStake calldata stake) external;
 
-    function addSake(address validator, uint256 amount) external;
+    function addStake(address validator, uint256 amount) external;
 
     /// @notice called by child manager contract to release a validator's stake
     function releaseStakeOf(address validator, uint256 amount) external;

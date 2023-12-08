@@ -1,66 +1,40 @@
-## Foundry
+# APPCHAIN CONTRACTS
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+[![Foundry][foundry-badge]][foundry]
 
-Foundry consists of:
+[foundry]: https://getfoundry.sh/
+[foundry-badge]: https://img.shields.io/badge/Built%20with-Foundry-FFDB1C.svg
 
--   **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
--   **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
--   **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
--   **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+## Overview
 
-## Documentation
+This repository is implementation of Appchain Protocol Contracts.
 
-https://book.getfoundry.sh/
+## Prerequisites
 
-## Usage
+### Install Foundry
 
-### Build
+This project was built using [Foundry](https://book.getfoundry.sh/). Refer to installation instructions [here](https://github.com/foundry-rs/foundry#installation).
 
-```shell
-$ forge build
-```
+### Install dependencies
+- Run `cd appchain-contracts` enter the project root directory.
+- Run `git submodule update --init --recursive` to update/download all libraries.
+- Run `forge install` to install any additional dependencies.
 
-### Test
+### VSCode IDE Setup
+- Install solidity extension https://marketplace.visualstudio.com/items?itemName=juanblanco.solidity
+- Navigate to a .sol file 
+- Right-click, select `Solidity: Change global compiler version (Remote)`
+- Select 0.7.6
+- Install solhint extension https://marketplace.visualstudio.com/items?itemName=idrabenia.solidity-solhint
 
-```shell
-$ forge test
-```
+## Testing
 
-### Format
+Run `runUnitTest.sh` to run test using installed forge cli.
 
-```shell
-$ forge fmt
-```
 
-### Gas Snapshots
+## Deployment
 
-```shell
-$ forge snapshot
-```
+1. If you want to deploy the templete contracts on the rootchain, please refer [here](./docs/deploy_templete.md).
 
-### Anvil
 
-```shell
-$ anvil
-```
 
-### Deploy
-
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
-
-### Cast
-
-```shell
-$ cast <subcommand>
-```
-
-### Help
-
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```

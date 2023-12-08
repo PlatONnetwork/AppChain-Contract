@@ -46,7 +46,7 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
         emit StakeAdded(validator, stake.stakeAmount);
     }
 
-    function addSake(address validator, uint256 amount) external {
+    function addStake(address validator, uint256 amount) external {
         require(_stakeOf(validator) > 0, "StakeManager: INVALID_VALIDATOR");
         _addStake(validator, amount);
         uint256 id = registryManager.idFor(address(this));
