@@ -7,7 +7,7 @@ import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "./ChildChainManager.sol";
 import "../../interfaces/common/IStateSender.sol";
 import "../../interfaces/rootchain/staking/ICustomChildChainManager.sol";
-import "../../interfaces/rootchain/IChildChainHelper.sol";
+import "../../interfaces/rootchain/IExitHelper.sol";
 import "../../lib/GenesisLib.sol";
 
 contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgradeable, ChildChainManager {
@@ -24,7 +24,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
     IStateSender private _stateSender;
     IERC20 private _token;
     address private _childStakeHandler; // StakeHandler address on ChildChain
-    address private _childChainHelper;
+    address private _exitHelper;
 
     bytes32 public domain;
 
@@ -43,19 +43,19 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         address newStateSender,
         address newToken,
         address newChildStakeHandle,
-        address newChildChainHelper,
+        address newExitHelper,
         string memory newDomain
     ) public initializer {
         require(
             newStakeManager != address(0) && newStateSender != address(0) && newToken != address(0)
-                && newChildStakeHandle != address(0) && newChildChainHelper != address(0) && bytes(newDomain).length != 0,
+                && newChildStakeHandle != address(0) && newExitHelper != address(0) && bytes(newDomain).length != 0,
             "CustomChildChainManager: INVALID_INITIALIZE_INPUT"
         );
         __ChildChainManager_init(newStakeManager);
         _stateSender = IStateSender(newStateSender);
         _token = IERC20(newToken);
         _childStakeHandler = newChildStakeHandle;
-        _childChainHelper = newChildChainHelper;
+        _exitHelper = newExitHelper;
         domain = keccak256(abi.encodePacked(newDomain));
         __Ownable2Step_init();
     }
@@ -90,7 +90,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
      * @inheritdoc ICustomChildChainManager
      */
     function onL2StateReceive(uint256 id, address sender, bytes calldata data) external {
-        if (msg.sender != _childChainHelper || sender != _childStakeHandler) revert Unauthorized("_childChainHelper");
+        if (msg.sender != _exitHelper || sender != _childStakeHandler) revert Unauthorized("exitHelper");
         if (bytes32(data[:32]) == _UNSTAKE_SIG) {
             (address validator, uint256 amount) = abi.decode(data[32:], (address, uint256));
             _unstake(validator, amount);
@@ -187,7 +187,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
 
         // contract will always have enough balance since slashStakeOf returns entire slashed amount
         uint256 rewardAmount = (totalSlashedAmount * slashIncentivePercentage) / 100;
-        _token.safeTransfer(IChildChainHelper(_childChainHelper).caller(), rewardAmount);
+        _token.safeTransfer(IExitHelper(_exitHelper).caller(), rewardAmount);
 
         // complete slashing on child chain
         _stateSender.syncState(

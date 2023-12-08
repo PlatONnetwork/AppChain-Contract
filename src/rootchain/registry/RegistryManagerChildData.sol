@@ -10,7 +10,7 @@ import {RegistryInit} from "../../interfaces/rootchain/registry/IRegistryManager
 abstract contract RegistryManagerChildData {
     bytes32 private constant _STATE_SENDER = keccak256("stateSender");
     bytes32 private constant _CHECKPOINT_MANAGER = keccak256("checkpointManager");
-    bytes32 private constant _CHILD_CHAIN_HELPER = keccak256("childChainHelper");
+    bytes32 private constant _EXIT_HELPER = keccak256("exitHelper");
     bytes32 private constant _CHILD_CHAIN_MANAGER = keccak256("childChainManager");
     bytes32 private constant _STAKE_MANAGER = keccak256("stakeManager");
     bytes32 private constant _DEPOSIT_MANAGER = keccak256("depositManager");
@@ -44,7 +44,7 @@ abstract contract RegistryManagerChildData {
         _tokenize[init.token] = true;
         _setChildChainContract(_STATE_SENDER, init.childChainId, init.stateSender);
         _setChildChainContract(_CHECKPOINT_MANAGER, init.childChainId, init.checkpointManager);
-        _setChildChainContract(_CHILD_CHAIN_HELPER, init.childChainId, init.childChainHelper);
+        _setChildChainContract(_EXIT_HELPER, init.childChainId, init.exitHelper);
         _setChildChainContract(_CHILD_CHAIN_MANAGER, init.childChainId, init.childChainManager);
         _setChildChainContract(_STAKE_MANAGER, init.childChainId, init.stakeManager);
         _setChildChainContract(_DEPOSIT_MANAGER, init.childChainId, init.depositManager);
@@ -84,12 +84,12 @@ abstract contract RegistryManagerChildData {
     }
 
     /**
-     * @notice Get the child chain helper that corresponds to a child chain id.
+     * @notice Get the exit helper that corresponds to a child chain id.
      * @param id Child chain id.
-     * @return helper Child chain helper contract address.
+     * @return helper Exit helper contract address.
      */
-    function _childChainHelperOf(uint256 id) internal view returns (address helper) {
-        helper = _contracts[_CHILD_CHAIN_HELPER][id];
+    function _exitHelperOf(uint256 id) internal view returns (address helper) {
+        helper = _contracts[_EXIT_HELPER][id];
         require(helper != address(0), "RegistryManagerChildData: INVALID_ID");
     }
 

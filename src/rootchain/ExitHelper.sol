@@ -3,17 +3,17 @@ pragma solidity ^0.8.20;
 import "@openzeppelin-upgradeable/contracts/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts/utils/Address.sol";
 import "../interfaces/rootchain/ICheckpointManager.sol";
-import "../interfaces/rootchain/IChildChainHelper.sol";
+import "../interfaces/rootchain/IExitHelper.sol";
 
-abstract contract ChildChainHelper is IChildChainHelper, Initializable {
-    mapping(uint256 => bool) public processedHandles;
+contract ExitHelper is IExitHelper, Initializable {
+    mapping(uint256 => bool) public processedExits;
     ICheckpointManager public checkpointManager;
     address public caller;
 
-    event HandleProcessed(uint256 indexed id, bool indexed success, bytes returnData);
+    event ExitProcessed(uint256 indexed id, bool indexed success, bytes returnData);
 
     modifier onlyInitialized() {
-        require(address(checkpointManager) != address(0), "ChildChainHelper: NOT_INITIALIZED");
+        require(address(checkpointManager) != address(0), "ExitHelper: NOT_INITIALIZED");
 
         _;
     }
@@ -26,36 +26,36 @@ abstract contract ChildChainHelper is IChildChainHelper, Initializable {
     function initialize(address newCheckpointManager) external initializer {
         require(
             newCheckpointManager != address(0) && Address.isContract(newCheckpointManager),
-            "ChildChainHelper: INVALID_ADDRESS"
+            "ExitHelper: INVALID_ADDRESS"
         );
         checkpointManager = ICheckpointManager(newCheckpointManager);
     }
 
     /**
-     * @inheritdoc IChildChainHelper
+     * @inheritdoc IExitHelper
      */
-    function handle(uint256 blockNumber, uint256 leafIndex, bytes calldata unhashedLeaf, bytes32[] calldata proof)
+    function exit(uint256 blockNumber, uint256 leafIndex, bytes calldata unhashedLeaf, bytes32[] calldata proof)
         external
         onlyInitialized
     {
-        _handle(blockNumber, leafIndex, unhashedLeaf, proof, false);
+        _exit(blockNumber, leafIndex, unhashedLeaf, proof, false);
     }
 
     /**
-     * @inheritdoc IChildChainHelper
+     * @inheritdoc IExitHelper
      */
-    function batchHandle(BatchHandleInput[] calldata inputs) external onlyInitialized {
+    function batchExit(BatchExitInput[] calldata inputs) external onlyInitialized {
         uint256 length = inputs.length;
 
         for (uint256 i = 0; i < length;) {
-            _handle(inputs[i].blockNumber, inputs[i].leafIndex, inputs[i].unhashedLeaf, inputs[i].proof, true);
+            _exit(inputs[i].blockNumber, inputs[i].leafIndex, inputs[i].unhashedLeaf, inputs[i].proof, true);
             unchecked {
                 ++i;
             }
         }
     }
 
-    function _handle(
+    function _exit(
         uint256 blockNumber,
         uint256 leafIndex,
         bytes calldata unhashedLeaf,
@@ -65,33 +65,33 @@ abstract contract ChildChainHelper is IChildChainHelper, Initializable {
         (uint256 id, address sender, address receiver, bytes memory data) =
             abi.decode(unhashedLeaf, (uint256, address, address, bytes));
         if (isBatch) {
-            if (processedHandles[id]) {
+            if (processedExits[id]) {
                 return;
             }
         } else {
-            require(!processedHandles[id], "ChildChainHelper: HANDLE_ALREADY_PROCESSED");
+            require(!processedExits[id], "ExitHelper: EXIT_ALREADY_PROCESSED");
         }
 
         // slither-disable-next-line calls-loop
         require(
             checkpointManager.getEventMembershipByBlockNumber(blockNumber, keccak256(unhashedLeaf), leafIndex, proof),
-            "ChildChainHelper: INVALID_PROOF"
+            "ExitHelper: INVALID_PROOF"
         );
 
-        processedHandles[id] = true;
+        processedExits[id] = true;
 
         // slither-disable-next-line costly-loop
         caller = msg.sender;
-        // slither-disable-next-line calls-loop,low-level-calls,reentrancy-events,reentrancy-no-lat,reentrancy-benign
+        // slither-disable-next-line calls-loop,low-level-calls,reentrancy-events,reentrancy-no-eth,reentrancy-benign
         (bool success, bytes memory returnData) =
             receiver.call(abi.encodeWithSignature("onL2StateReceive(uint256,address,bytes)", id, sender, data));
         // slither-disable-next-line costly-loop
         caller = address(0);
 
         // if state sync fails, revert flag
-        if (!success) processedHandles[id] = false;
+        if (!success) processedExits[id] = false;
 
-        emit HandleProcessed(id, success, returnData);
+        emit ExitProcessed(id, success, returnData);
     }
 
     // slither-disable-next-line unused-state,naming-convention

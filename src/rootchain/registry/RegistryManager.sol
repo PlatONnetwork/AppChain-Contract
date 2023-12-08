@@ -35,8 +35,8 @@ contract RegistryManager is Ownable2StepUpgradeable, IRegistryManager, RegistryM
         return _checkpointManagerOf(id);
     }
 
-    function getChildChainHelper(uint256 id) external view override returns (address) {
-        return _childChainHelperOf(id);
+    function getExitHelper(uint256 id) external view override returns (address) {
+        return _exitHelperOf(id);
     }
 
     function getChildChainManager(uint256 id) external view override returns (address) {

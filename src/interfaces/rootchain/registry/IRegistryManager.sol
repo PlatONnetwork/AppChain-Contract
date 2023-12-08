@@ -5,7 +5,7 @@ struct RegistryInit {
     address token;
     address stateSender;
     address checkpointManager;
-    address childChainHelper;
+    address exitHelper;
     address childChainManager;
     address stakeManager;
     address depositManager;
@@ -23,7 +23,7 @@ interface IRegistryManager {
 
     function getCheckpointManager(uint256 id) external view returns (address);
 
-    function getChildChainHelper(uint256 id) external view returns (address);
+    function getExitHelper(uint256 id) external view returns (address);
 
     function getChildChainManager(uint256 id) external view returns (address);
 

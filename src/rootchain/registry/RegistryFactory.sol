@@ -1,15 +1,14 @@
 pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/utils/Context.sol";
-import "../proxy/CheckpointManagerProxy.sol";
-import "../proxy/ChildChainHelperProxy.sol";
+import "../proxy/ExitHelperProxy.sol";
 import "../proxy/ChildChainManagerProxy.sol";
 import "../proxy/StakeManagerProxy.sol";
 import "../proxy/DepositManagerProxy.sol";
 import "../proxy/WithdrawHandlerProxy.sol";
 import "../StateSender.sol";
 import "../CheckpointManager.sol";
-import "../ChildChainHelper.sol";
+import "../ExitHelper.sol";
 import "../staking/ChildChainManager.sol";
 import "../staking/CustomChildChainManager.sol";
 import "../staking/StakeManager.sol";
@@ -25,7 +24,7 @@ contract RegistryFactory is Context {
     event ChildChainCreated(
         uint256 indexed chainId,
         address checkpointManager,
-        address childChainHelper,
+        address exitHelper,
         address childChainManager,
         address stakeManager,
         address depositManager,
@@ -34,8 +33,7 @@ contract RegistryFactory is Context {
 
     RegistryManager internal _registryManager;
 
-    address internal _checkpointManagerTemplete;
-    address internal _childChainHelperTemplete;
+    address internal _exitHelperTemplete;
     address internal _childChainManagerTemplete; // CustomChildChainManager instanse
     address internal _stakeManagerTemplete;
     address internal _depositManagerTemplete;
@@ -43,8 +41,7 @@ contract RegistryFactory is Context {
 
     struct InitializeParams {
         address registryManager;
-        address checkpointManager;
-        address childChainHelper;
+        address exitHelper;
         address childChainManager;
         address stakeManager;
         address depositManager;
@@ -58,6 +55,7 @@ contract RegistryFactory is Context {
         address admin;
         address owner;
         address token;
+        address checkpointInitializer;
         address childStakeHandler; // validatorSet address on childchain
         address childDepositHandler;
         address childWithdrawManager;
@@ -68,15 +66,14 @@ contract RegistryFactory is Context {
 
     enum IssuanceOption {
         NONE,
-        ONLY_L1,
-        ONLY_L2,
+        ONLYL1,
+        ONLYL2,
         BOTH
     }
 
     constructor(InitializeParams memory params) {
         _registryManager = RegistryManager(params.registryManager);
-        _checkpointManagerTemplete = params.checkpointManager;
-        _childChainHelperTemplete = params.childChainHelper;
+        _exitHelperTemplete = params.exitHelper;
         _childChainManagerTemplete = params.childChainManager;
         _stakeManagerTemplete = params.stakeManager;
         _depositManagerTemplete = params.depositManager;
@@ -86,35 +83,44 @@ contract RegistryFactory is Context {
     // @dev
     // @param option
     // @return
-    function create(CreateOption calldata option) public returns (uint256 id) {
+    function create(CreateOption calldata option)
+        public
+        returns (
+            address checkpointManager,
+            address exitHelper,
+            address childChainManager,
+            address stakeManager,
+            address depositManager,
+            address withdrawHandler
+        )
+    {
         require(!(_registryManager.isChildChainId(option.childChainId)), "chainId already set");
         require(!(_registryManager.tokenizeOf(option.token)), "token already set");
         // deploy managers
         StateSender stateSender = new StateSender();
-        CheckpointManagerProxy checkpointManagerProxy = new CheckpointManagerProxy(_checkpointManagerTemplete);
-        ChildChainHelperProxy childChainHelperProxy = new ChildChainHelperProxy(_childChainHelperTemplete);
+        CheckpointManager checkpointManager = new CheckpointManager(option.checkpointInitializer);
+        ExitHelperProxy exitHelperProxy = new ExitHelperProxy(_exitHelperTemplete);
         ChildChainManagerProxy childChainManagerProxy = new ChildChainManagerProxy(_childChainManagerTemplete);
         StakeManagerProxy stakeManagerProxy = new StakeManagerProxy(_stakeManagerTemplete);
         IBLS bls = IBLS(address(new BLS()));
         DepositManagerProxy depositManagerProxy;
         WithdrawHandlerProxy withdrawHandlerProxy;
-        if (option.issuanceOp == IssuanceOption.ONLY_L1) {
+        if (option.issuanceOp == IssuanceOption.ONLYL1) {
             depositManagerProxy = new DepositManagerProxy(_depositManagerTemplete);
         } else {
             withdrawHandlerProxy = new WithdrawHandlerProxy(_withdrawHandlerTemplete);
         }
 
         // change admin
-        checkpointManagerProxy.changeAdmin(option.admin);
-        childChainHelperProxy.changeAdmin(option.admin);
+        exitHelperProxy.changeAdmin(option.admin);
         childChainManagerProxy.changeAdmin(option.admin);
         stakeManagerProxy.changeAdmin(option.admin);
         if (address(depositManagerProxy) != address(0)) depositManagerProxy.changeAdmin(option.admin);
         if (address(withdrawHandlerProxy) != address(0)) withdrawHandlerProxy.changeAdmin(option.admin);
 
         // change owner
-        // checkpointManagerProxy.transferOwnership(option.owner);
-        // childChainHelperProxy.transferOwnership(option.owner);
+        // checkpointManager.transferOwnership(option.owner);
+        // exitHelperProxy.transferOwnership(option.owner);
         CustomChildChainManager(address(childChainManagerProxy)).transferOwnership(option.owner);
         // stakeManagerProxy.transferOwnership(option.owner);
         // depositManagerProxy.transferOwnership(option.owner);
@@ -126,8 +132,8 @@ contract RegistryFactory is Context {
                     option.childChainId,
                     option.token,
                     address(stateSender),
-                    address(checkpointManagerProxy),
-                    address(childChainHelperProxy),
+                    address(checkpointManager),
+                    address(exitHelperProxy),
                     address(childChainManagerProxy),
                     address(stakeManagerProxy),
                     address(depositManagerProxy),
@@ -139,23 +145,21 @@ contract RegistryFactory is Context {
 
         // initialize proxies
         //
-        // initialize checkpointManagerProxy
-        (bool success, bytes memory data) = address(checkpointManagerProxy).call{gas: gasleft()}(
+        // initialize checkpointManager
+        (bool success, bytes memory data) = address(checkpointManager).call{gas: gasleft()}(
             abi.encodeWithSelector(
-                CheckpointManager(address(checkpointManagerProxy)).initialize.selector,
+                CheckpointManager(address(checkpointManager)).initialize.selector,
                 bls,
-                id,
+                option.childChainId,
                 option.genesisValidatorSet
             )
         );
         require(success, string.concat("CheckpointManager initialize failed: ", string(data)));
-        // initialize ChildChainHelperProxy
-        (success, data) = address(childChainHelperProxy).call{gas: gasleft()}(
-            abi.encodeWithSelector(
-                ChildChainHelper(address(childChainHelperProxy)).initialize.selector, address(checkpointManagerProxy)
-            )
+        // initialize exitHelperProxy
+        (success, data) = address(exitHelperProxy).call{gas: gasleft()}(
+            abi.encodeWithSelector(ExitHelper(address(exitHelperProxy)).initialize.selector, address(checkpointManager))
         );
-        require(success, string.concat("ChildChainHelper initialize failed: ", string(data)));
+        require(success, string.concat("ExitHelper initialize failed: ", string(data)));
         // initialize CustomChildChainManagerProxy
         (success, data) = address(childChainManagerProxy).call{gas: gasleft()}(
             abi.encodeWithSelector(
@@ -164,7 +168,7 @@ contract RegistryFactory is Context {
                 address(stateSender),
                 option.token,
                 option.childStakeHandler,
-                address(childChainHelperProxy),
+                address(exitHelperProxy),
                 option.domain
             )
         );
@@ -186,7 +190,7 @@ contract RegistryFactory is Context {
                 address(_registryManager),
                 address(stateSender),
                 option.childDepositHandler,
-                address(childChainHelperProxy)
+                address(exitHelperProxy)
             )
         );
         require(success, string.concat("DepositManager initialize failed: ", string(data)));
@@ -197,20 +201,27 @@ contract RegistryFactory is Context {
                 address(_registryManager),
                 address(stateSender),
                 option.childWithdrawManager,
-                address(childChainHelperProxy)
+                address(exitHelperProxy)
             )
         );
         require(success, string.concat("DepositManager initialize failed: ", string(data)));
 
         emit ChildChainCreated(
-            id,
-            address(checkpointManagerProxy),
-            address(childChainHelperProxy),
+            option.childChainId,
+            address(checkpointManager),
+            address(exitHelperProxy),
             address(childChainManagerProxy),
             address(stakeManagerProxy),
             address(depositManagerProxy),
             address(withdrawHandlerProxy)
         );
-        return id;
+        return (
+            address(checkpointManager),
+            address(exitHelperProxy),
+            address(childChainManagerProxy),
+            address(stakeManagerProxy),
+            address(depositManagerProxy),
+            address(withdrawHandlerProxy)
+        );
     }
 }
