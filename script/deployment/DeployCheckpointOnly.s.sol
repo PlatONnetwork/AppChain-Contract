@@ -3,9 +3,9 @@ pragma solidity ^0.8.20;
 
 import "forge-std/console2.sol";
 import "forge-std/Script.sol";
-import {CheckpointManager} from "../src/rootchain/CheckpointManager.sol";
-import {BLS} from "../src/common/BLS.sol";
-import {ICheckpointManager} from "../src/interfaces/rootchain/ICheckpointManager.sol";
+import {CheckpointManager} from "../../src/rootchain/CheckpointManager.sol";
+import {BLS} from "../../src/common/BLS.sol";
+import {ICheckpointManager} from "../../src/interfaces/rootchain/ICheckpointManager.sol";
 
 contract DeployCheckpointOnly is Script {
     function setUp() public {}

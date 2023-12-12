@@ -9,6 +9,9 @@ echo "start using config file: '.env' ..."
 source .env
 
 export CREATE_CHILDCHAIN_RESULT_FILE=".create_childchain_result"
+# clear old result file
+rm -rf ${CREATE_CHILDCHAIN_RESULT_FILE}
+
 
 export CREATER=$(cast wallet address --keystore ${CREATER_KEY_STORE} --password-file ${CREATER_PASSWORD_FILE})
 

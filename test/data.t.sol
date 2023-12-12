@@ -27,43 +27,16 @@ contract MyTest is Test {
         // console.logBytes(data1);
         // console.logBytes(data2);
         // assertEq0(data1, data2);
+    }
 
-        console.log("this:", address(this));
-        CustomChildChainManager _customChildChainManager = new CustomChildChainManager();
-        _customChildChainManager.initialize(address(this), address(this), address(this), address(this), address(this));
-
-        address owner = _customChildChainManager.owner();
-        address pendingowner = _customChildChainManager.pendingOwner();
-
-        console.log("owner:", owner);
-        console.log("pending owner:", pendingowner);
-        assertEq(pendingowner, address(0x0));
-
-        _customChildChainManager.transferOwnership(address(0x11));
-
-        pendingowner = _customChildChainManager.pendingOwner();
-
-        console.log("owner:", owner);
-        console.log("pending owner:", pendingowner);
-        assertEq(pendingowner, address(0x11));
-
-        bytes memory data = abi.encodeCall(Ownable2StepUpgradeable.transferOwnership, (address(0x22)));
-        address(_customChildChainManager).call(data);
-
-        pendingowner = _customChildChainManager.pendingOwner();
-
-        console.log("owner:", owner);
-        console.log("pending owner:", pendingowner);
-        assertEq(pendingowner, address(0x22));
-
-        data = abi.encodeWithSelector(bytes4(keccak256("transferOwnership(address)")), address(0x33));
-
-        address(_customChildChainManager).call(data);
-
-        pendingowner = _customChildChainManager.pendingOwner();
-
-        console.log("owner:", owner);
-        console.log("pending owner:", pendingowner);
-        assertEq(pendingowner, address(0x33));
+    function testPublicKeyToAddress() public {
+        // address: 0x5AC3D0154832bA77CB34c5de3Ef67f1acfbd4730
+        bytes memory pubKey = abi.encodePacked(
+            hex"16c40d112c68f882b9304eeacb96fce2a5516b961619cdbd9cfb2f5c7160afb1499f8c2d4778f306177ea61bf49e6c55ddbd11beda16131809fa7e92338a6154"
+        );
+        console.log("publicKey");
+        console.logBytes(pubKey);
+        console.log("publicKey length", pubKey.length);
+        console.log("address", address(uint160(uint256(keccak256(pubKey)))));
     }
 }

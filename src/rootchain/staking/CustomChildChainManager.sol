@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "@openzeppelin-upgradeable/contracts/access/Ownable2StepUpgradeable.sol";
+import "@openzeppelin-upgradeable/contracts/proxy/utils/Initializable.sol";
+import "@openzeppelin-upgradeable/contracts/access/OwnableUpgradeable.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "./ChildChainManager.sol";
@@ -10,7 +11,7 @@ import "../../interfaces/rootchain/staking/ICustomChildChainManager.sol";
 import "../../interfaces/rootchain/IExitHelper.sol";
 import "../../lib/GenesisLib.sol";
 
-contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgradeable, ChildChainManager {
+contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomChildChainManager, ChildChainManager {
     using SafeERC20 for IERC20;
     using GenesisLib for GenesisSet;
 
@@ -53,7 +54,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         _token = IERC20(newToken);
         _childStakeHandler = newChildStakeHandle;
         _exitHelper = newExitHelper;
-        __Ownable2Step_init();
+        _transferOwnership(msg.sender);
     }
 
     /**
@@ -101,6 +102,13 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
     }
 
     /**
+     * @inheritdoc ICustomChildChainManager
+     */
+    function genesisSet() external view returns (GenesisValidator[] memory) {
+        return _genesis.set();
+    }
+
+    /**
      *
      * @inheritdoc ICustomChildChainManager
      */
@@ -117,6 +125,7 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         bytes calldata blsKey
     ) internal override {
         if (_genesis.gatheringGenesisValidators()) {
+            _register(validator, owner, pubKey, blsKey);
             _genesis.insert(validator, owner, amount);
         } else if (_genesis.completed()) {
             _register(validator, owner, pubKey, blsKey);

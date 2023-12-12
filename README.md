@@ -35,12 +35,14 @@ Run `runUnitTest.sh` to run test using installed forge cli.
 ## Deployment
 
 1. If you want to deploy the templete contracts on the rootchain, please refer [here](./docs/deploy_templete.md).
+2. If you want to deploy the contracts for childchain on the rootchain, please refer [here](./docs/create_childchain.md)
+3. If you want to quick start a testnet of chilchain for test, please refer [here](./docs/testnet_quickstart.md)
 
 
 ## notes
 
-
 ```
 keystore: ./62d63dd4-bfb3-451e-b4d7-b9c75b02a894    address: 0x4779472533Ed1B8Fe6d6E0d212F2aA02Ffd84b9F
 keystore: ./75a8f9b1-73cc-4d57-952d-673efe1efee2    address: 0x62953f9213f899f2A51680C2fBB4282a2591bfc8
+keystore: ./86ca35b4-6427-4f9c-bc0c-cb3f570895c3    address: 0xf22c7e0702483b876d22ebC6Ac0542C7ffF9A4Eb
 ```

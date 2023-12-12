@@ -13,6 +13,7 @@ interface IChildToken is IERC20 {
      * @return bool Returns true if function call is successful
      */
     function mint(address account, uint256 amount) external returns (bool);
+    function minterAllowance(address minter) external view returns (uint256);
 
     /**
      * @notice Burns an amount of tokens from a particular address

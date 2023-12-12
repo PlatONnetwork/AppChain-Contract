@@ -20,7 +20,7 @@ abstract contract RegistryManagerChildData {
 
     // Highest child chain id allocated thus far. Child chain id 0x00 is an invalid id.
     // uint256 internal _counter;
-    mapping(uint256 => bool) internal childChainIds;
+    mapping(uint256 => bool) internal _childChainIds;
     // KEY => child chain id => contract address
     mapping(bytes32 => mapping(uint256 => address)) internal _contracts;
     // child chain contract address to child chain id.
@@ -40,8 +40,9 @@ abstract contract RegistryManagerChildData {
         require(!_isChildChainId(init.childChainId), "RegistryManagerChildData: INVALID_CHILD_CHAIN_ID");
         require(init.token != address(0), "RegistryManagerChildData: INVALID_TOKEN_ADDRESS");
 
-        _tokens[init.childChainId] = init.token;
+        _childChainIds[init.childChainId] = true;
         _tokenize[init.token] = true;
+        _tokens[init.childChainId] = init.token;
         _setChildChainContract(_STATE_SENDER, init.childChainId, init.stateSender);
         _setChildChainContract(_CHECKPOINT_MANAGER, init.childChainId, init.checkpointManager);
         _setChildChainContract(_EXIT_HELPER, init.childChainId, init.exitHelper);
@@ -52,7 +53,7 @@ abstract contract RegistryManagerChildData {
     }
 
     function _isChildChainId(uint256 chainId) internal returns (bool) {
-        return childChainIds[chainId];
+        return _childChainIds[chainId];
     }
 
     function _setChildChainContract(bytes32 _key, uint256 _id, address _address) internal {

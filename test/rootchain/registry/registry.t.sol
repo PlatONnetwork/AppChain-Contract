@@ -54,6 +54,9 @@ contract RegistryTest is Test {
             10,
             address(0x62953f9213f899f2A51680C2fBB4282a2591bfc8),
             address(0x327C4148AE064148Fe05cab0843dE866a15EbCC1),
+            address(0x0000000000000000000000000000000000000006),
+            address(0x0000000000000000000000000000000000000008),
+            address(0x0000000000000000000000000000000000000009),
             issuanceOption
         );
         // _registryFactory.createChildchain(option);

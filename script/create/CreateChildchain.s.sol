@@ -19,7 +19,6 @@ contract CreateChildchainScript is Script {
         string memory root = vm.projectRoot();
         string memory path = string.concat(root, vm.envString("GENESIS_VALIDATORS_KEY_JSON_FILE"));
         string memory json = vm.readFile(path);
-        // bytes memory genesises = json.parseRaw();
         bytes memory genesises = vm.parseJson(json);
 
         _genesisValidators = abi.decode(genesises, (ICheckpointManager.Validator[]));

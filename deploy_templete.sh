@@ -9,6 +9,8 @@ echo "start using config file: '.env' ..."
 source .env
 
 export DEPLOY_TEMPLETE_RESULT_FILE=".deploy_templete_result"
+# clear old result file
+rm -rf ${DEPLOY_TEMPLETE_RESULT_FILE}
 
 export DEPLOYER=$(cast wallet address --keystore ${DEPLOYER_KEY_STORE} --password-file ${DEPLOYER_PASSWORD_FILE})
 

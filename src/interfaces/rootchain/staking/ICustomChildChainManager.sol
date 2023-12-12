@@ -34,6 +34,9 @@ interface ICustomChildChainManager {
     /// @dev can only be synced from child after genesis
     function onL2StateReceive(uint256, /*id*/ address sender, bytes calldata data) external;
 
+    /// @notice returns the genesis validator set with their balances
+    function genesisSet() external view returns (GenesisValidator[] memory);
+
     /// @notice returns validator instance based on provided address
     function getValidator(address _validator) external view returns (Validator memory);
 }
