@@ -67,23 +67,23 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
     /**
      * @inheritdoc IStakeManager
      */
-    function delegateFor(address validator, address delegater, uint256 amount) external {
+    function delegateFor(address validator, address delegator, uint256 amount) external {
         require(amount >= minDelegate, "INVALID_DELEGATE_AMOUNT");
         uint256 id = registryManager.idFor(address(this));
         IERC20(registryManager.tokenOf(id)).safeTransferFrom(_msgSender(), address(this), amount);
         _addDelegation(validator, _msgSender(), amount);
         IChildChainManager manager = IChildChainManager(registryManager.getChildChainManager(id));
-        manager.onDelegate(validator, delegater, amount);
-        emit DelegationAdded(validator, delegater, amount);
+        manager.onDelegate(validator, delegator, amount);
+        emit DelegationAdded(validator, delegator, amount);
     }
 
     /**
      * @inheritdoc IStakeManager
      */
-    function releaseDelegationOf(address validator, address delegater, uint256 amount) external onlyChildChainManager {
-        _removeDelegation(validator, delegater, amount);
+    function releaseDelegationOf(address validator, address delegator, uint256 amount) external onlyChildChainManager {
+        _removeDelegation(validator, delegator, amount);
         // slither-disable-next-line reentrancy-events
-        emit DelegationRemoved(validator, delegater, amount);
+        emit DelegationRemoved(validator, delegator, amount);
     }
 
     /**
@@ -170,8 +170,8 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
     }
 
     /* onlyDelegation */
-    function _withdrawDelegation(address validator, address delegater, address to, uint256 amount) private {
-        _withdrawDelegation(validator, delegater, amount);
+    function _withdrawDelegation(address validator, address delegator, address to, uint256 amount) private {
+        _withdrawDelegation(validator, delegator, amount);
         // slither-disable-next-line reentrancy-events
         uint256 id = registryManager.idFor(address(this));
         IERC20(registryManager.tokenOf(id)).safeTransfer(to, amount);

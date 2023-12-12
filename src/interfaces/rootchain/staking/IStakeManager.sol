@@ -19,8 +19,8 @@ interface IStakeManager {
     event StakeAdded(address indexed validator, uint256 amount);
     event StakeRemoved(address indexed validator, uint256 amount);
     event StakeWithdrawn(address indexed validator, address indexed recipient, uint256 amount);
-    event DelegationAdded(address indexed validator, address indexed delegater, uint256 amount);
-    event DelegationRemoved(address indexed validator, address indexed delegater, uint256 amount);
+    event DelegationAdded(address indexed validator, address indexed delegator, uint256 amount);
+    event DelegationRemoved(address indexed validator, address indexed delegator, uint256 amount);
     event DelegationWithdrawn(address indexed validator, address indexed recipient, uint256 amount);
     event ValidatorStakeSlashed(address indexed validator, uint256 amount);
 
@@ -32,9 +32,9 @@ interface IStakeManager {
     /// @notice called by child manager contract to release a validator's stake
     function releaseStakeOf(address validator, uint256 amount) external;
 
-    function delegateFor(address validator, address delegater, uint256 amount) external;
+    function delegateFor(address validator, address delegator, uint256 amount) external;
 
-    function releaseDelegationOf(address validator, address delegater, uint256 amount) external;
+    function releaseDelegationOf(address validator, address delegator, uint256 amount) external;
 
     /// @notice allows a validator to withdraw released stake
     function withdrawStake(address validator, address to, uint256 amount) external;

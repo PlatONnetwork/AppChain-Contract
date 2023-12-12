@@ -45,11 +45,11 @@ abstract contract ChildChainManager is IChildChainManager, Initializable {
 
     function _onAddStake(address validator, uint256 amount) internal virtual;
 
-    function onDelegate(address validator, address delegater, uint256 amount) external {
-        _onDelegate(validator, delegater, amount);
+    function onDelegate(address validator, address delegator, uint256 amount) external {
+        _onDelegate(validator, delegator, amount);
     }
 
-    function _onDelegate(address validator, address delegater, uint256 amount) internal virtual;
+    function _onDelegate(address validator, address delegator, uint256 amount) internal virtual;
 
     // slither-disable-next-line unused-state,naming-convention
     uint256[50] private __gap;

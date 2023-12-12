@@ -18,13 +18,13 @@ abstract contract StakeManagerStakingData {
     mapping(address => uint256) private _stakes;
     // validator  => delegation amount
     mapping(address => uint256) private _validatorDelegations;
-    // validator  => delegater => delegation amount
+    // validator  => delegator => delegation amount
     mapping(address => mapping(address => uint256)) private _delegations;
     // validator address => withdrawable stake.
     mapping(address => uint256) private _withdrawableStakes;
     // validator address => withdrawable delegation.
     mapping(address => uint256) private _withdrawableValidatorDelegations;
-    // validator address => delegater => withdrawable delegation
+    // validator address => delegator => withdrawable delegation
     mapping(address => mapping(address => uint256)) private _withdrawableDelegations;
 
     // @todo maybe add rewards things
@@ -40,21 +40,21 @@ abstract contract StakeManagerStakingData {
         _withdrawableStakes[validator] = _withdrawableStakes[validator].add(amount);
     }
 
-    function _addDelegation(address validator, address delegater, uint256 amount) internal {
+    function _addDelegation(address validator, address delegator, uint256 amount) internal {
         _validatorDelegations[validator] = _validatorDelegations[validator].add(amount);
-        _delegations[validator][delegater] = _delegations[validator][delegater].add(amount);
+        _delegations[validator][delegator] = _delegations[validator][delegator].add(amount);
         _totalDelegation = _totalDelegation.add(amount);
     }
 
-    function _removeDelegation(address validator, address delegater, uint256 amount) internal {
+    function _removeDelegation(address validator, address delegator, uint256 amount) internal {
         _validatorDelegations[validator] =
             _validatorDelegations[validator].sub(amount, "remove delegation amount exceeds validator delegation amount");
-        _delegations[validator][delegater] = _delegations[validator][delegater].sub(
-            amount, "remove delegation amount of delegater exceeds delegater delegation amount"
+        _delegations[validator][delegator] = _delegations[validator][delegator].sub(
+            amount, "remove delegation amount of delegator exceeds delegator delegation amount"
         );
         _totalDelegation = _totalDelegation.sub(amount, "remove delegation amount exceeds total delegation amount");
         _withdrawableValidatorDelegations[validator] = _withdrawableValidatorDelegations[validator].add(amount);
-        _withdrawableDelegations[validator][delegater] = _withdrawableDelegations[validator][delegater].add(amount);
+        _withdrawableDelegations[validator][delegator] = _withdrawableDelegations[validator][delegator].add(amount);
     }
 
     function _withdrawStake(address validator, uint256 amount) internal {
@@ -66,12 +66,12 @@ abstract contract StakeManagerStakingData {
         amount = _withdrawableStakes[validator];
     }
 
-    function _withdrawDelegation(address validator, address delegater, uint256 amount) internal {
+    function _withdrawDelegation(address validator, address delegator, uint256 amount) internal {
         _withdrawableValidatorDelegations[validator] = _withdrawableValidatorDelegations[validator].sub(
             amount, "remove withdrawable delegation amount exceeds total amount of validator withdraw delegation"
         );
-        _withdrawableDelegations[validator][delegater] = _withdrawableDelegations[validator][delegater].sub(
-            amount, "remove withdrawable delegation amount exceeds total amount of delegater withdraw delegation"
+        _withdrawableDelegations[validator][delegator] = _withdrawableDelegations[validator][delegator].sub(
+            amount, "remove withdrawable delegation amount exceeds total amount of delegator withdraw delegation"
         );
     }
 
@@ -79,8 +79,8 @@ abstract contract StakeManagerStakingData {
         amount = _withdrawableValidatorDelegations[validator];
     }
 
-    function _withdrawableDelegationOf(address validator, address delegater) internal view returns (uint256 amount) {
-        amount = _withdrawableDelegations[validator][delegater];
+    function _withdrawableDelegationOf(address validator, address delegator) internal view returns (uint256 amount) {
+        amount = _withdrawableDelegations[validator][delegator];
     }
 
     function _stakeOf(address validator) internal view returns (uint256 amount) {
@@ -91,8 +91,8 @@ abstract contract StakeManagerStakingData {
         amount = _validatorDelegations[validator];
     }
 
-    function _delegationOf(address validator, address delegater) internal view returns (uint256 amount) {
-        amount = _delegations[validator][delegater];
+    function _delegationOf(address validator, address delegator) internal view returns (uint256 amount) {
+        amount = _delegations[validator][delegator];
     }
 
     // Storage gap

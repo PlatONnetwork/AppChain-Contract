@@ -21,5 +21,5 @@ interface IChildChainManager {
 
     function onAddStake(address validator, uint256 amount) external;
 
-    function onDelegate(address validator, address delegater, uint256 amount) external;
+    function onDelegate(address validator, address delegator, uint256 amount) external;
 }

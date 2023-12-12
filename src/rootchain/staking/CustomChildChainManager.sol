@@ -145,13 +145,13 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
         }
     }
 
-    function _onDelegate(address validator, address delegater, uint256 amount)
+    function _onDelegate(address validator, address delegator, uint256 amount)
         internal
         override
         onlyValidator(validator)
     {
         if (_genesis.completed()) {
-            _stateSender.syncState(_childStakeHandler, abi.encode(_DELEGATE_SIG, validator, delegater, amount));
+            _stateSender.syncState(_childStakeHandler, abi.encode(_DELEGATE_SIG, validator, delegator, amount));
         } else {
             revert Unauthorized("Wait for genesis");
         }
