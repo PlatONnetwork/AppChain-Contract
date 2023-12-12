@@ -1,17 +1,24 @@
 pragma solidity ^0.8.20;
 
-import "@openzeppelin-upgradeable/contracts/access/Ownable2StepUpgradeable.sol";
+import "@openzeppelin-upgradeable/contracts/proxy/utils/Initializable.sol";
+import "@openzeppelin-upgradeable/contracts/access/OwnableUpgradeable.sol";
 import "@openzeppelin/contracts/utils/Context.sol";
 import "./RegistryManagerChildData.sol";
 import "../../interfaces/rootchain/registry/IRegistryManager.sol";
 import "../../interfaces/rootchain/registry/IRegistryManager.sol";
 
-contract RegistryManager is Ownable2StepUpgradeable, IRegistryManager, RegistryManagerChildData {
+contract RegistryManager is Initializable, OwnableUpgradeable, IRegistryManager, RegistryManagerChildData {
     address internal _registryFactory;
 
     modifier onlyOperator() {
         require(_msgSender() == _registryFactory || _msgSender() == owner(), "RegistryManager: INVALID_OPERATOR");
         _;
+    }
+
+    function initialize(address newOwner, address factory) public initializer {
+        _transferOwnership(newOwner);
+        _registryFactory = factory;
+        emit RegistryFactorySet(factory);
     }
 
     function setRegistryFactory(address factory) external onlyOwner {

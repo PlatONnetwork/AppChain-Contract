@@ -4,9 +4,9 @@
 DEPLOYER_KEY_STORE=$1
 DEPLOYER_PASSWORD_FILE=$2
 
-echo "start using config file: '.deploy_templete_config' ..."
+echo "start using config file: '.env' ..."
 
-source .deploy_templete_config 
+source .env
 
 export DEPLOY_TEMPLETE_RESULT_FILE=".deploy_templete_result"
 

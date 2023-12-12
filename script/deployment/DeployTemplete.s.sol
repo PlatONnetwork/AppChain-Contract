@@ -37,8 +37,12 @@ contract DeployTempleteScript is Script {
         // deploy RegistryFactory
         RegistryFactory _registryFactory = new RegistryFactory(initParams);
 
+        // initialize RegistryManager
+        _registryManager.initialize(msg.sender, address(_registryFactory));
+
         vm.stopBroadcast();
 
+        console.log("RegistryFactory address:", address(_registryFactory));
         console.log("RegistryManager address:", address(_registryManager));
         console.log("ExitHelper address:", address(_exitHelper));
         console.log("CustomChildChainManager address:", address(_customChildChainManager));
@@ -46,6 +50,11 @@ contract DeployTempleteScript is Script {
         console.log("DepositManager address:", address(_depositManager));
         console.log("WithdrawHandler address:", address(_withdrawHandler));
 
+        // write to result file
+        vm.writeLine(
+            vm.envString("DEPLOY_TEMPLETE_RESULT_FILE"),
+            string(abi.encodePacked("RegistryFactory=", vm.toString(address(_registryFactory))))
+        );
         vm.writeLine(
             vm.envString("DEPLOY_TEMPLETE_RESULT_FILE"),
             string(abi.encodePacked("RegistryManager=", vm.toString(address(_registryManager))))
@@ -69,10 +78,6 @@ contract DeployTempleteScript is Script {
         vm.writeLine(
             vm.envString("DEPLOY_TEMPLETE_RESULT_FILE"),
             string(abi.encodePacked("WithdrawHandler=", vm.toString(address(_withdrawHandler))))
-        );
-        vm.writeLine(
-            vm.envString("DEPLOY_TEMPLETE_RESULT_FILE"),
-            string(abi.encodePacked("RegistryFactory=", vm.toString(address(_registryFactory))))
         );
     }
 }

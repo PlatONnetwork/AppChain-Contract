@@ -26,8 +26,6 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
     address private _childStakeHandler; // StakeHandler address on ChildChain
     address private _exitHelper;
 
-    bytes32 public domain;
-
     GenesisSet private _genesis;
 
     mapping(address => Validator) public validators;
@@ -43,12 +41,11 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         address newStateSender,
         address newToken,
         address newChildStakeHandle,
-        address newExitHelper,
-        string memory newDomain
+        address newExitHelper
     ) public initializer {
         require(
             newStakeManager != address(0) && newStateSender != address(0) && newToken != address(0)
-                && newChildStakeHandle != address(0) && newExitHelper != address(0) && bytes(newDomain).length != 0,
+                && newChildStakeHandle != address(0) && newExitHelper != address(0),
             "CustomChildChainManager: INVALID_INITIALIZE_INPUT"
         );
         __ChildChainManager_init(newStakeManager);
@@ -56,7 +53,6 @@ contract CustomChildChainManager is ICustomChildChainManager, Ownable2StepUpgrad
         _token = IERC20(newToken);
         _childStakeHandler = newChildStakeHandle;
         _exitHelper = newExitHelper;
-        domain = keccak256(abi.encodePacked(newDomain));
         __Ownable2Step_init();
     }
 

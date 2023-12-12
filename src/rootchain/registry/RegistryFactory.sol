@@ -1,20 +1,10 @@
 pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/utils/Context.sol";
-import {ExitHelperProxy} from "../proxy/ExitHelperProxy.sol";
-import {ChildChainManagerProxy} from "../proxy/ChildChainManagerProxy.sol";
-import {StakeManagerProxy} from "../proxy/StakeManagerProxy.sol";
-import {DepositManagerProxy} from "../proxy/DepositManagerProxy.sol";
-import {WithdrawHandlerProxy} from "../proxy/WithdrawHandlerProxy.sol";
+import {LogicProxy} from "../../common/LogicProxy.sol";
 import {StateSender} from "../StateSender.sol";
 import {CheckpointManager} from "../CheckpointManager.sol";
 import {ExitHelper} from "../ExitHelper.sol";
-import {ChildChainManager} from "../staking/ChildChainManager.sol";
-import {CustomChildChainManager} from "../staking/CustomChildChainManager.sol";
-import {StakeManager} from "../staking/StakeManager.sol";
-import {DepositManager} from "../deposit/DepositManager.sol";
-import {WithdrawHandler} from "../withdraw/WithdrawHandler.sol";
-import {RegistryManager} from "./RegistryManager.sol";
 import {BLS} from "../../common/BLS.sol";
 import {ICheckpointManager} from "../../interfaces/rootchain/ICheckpointManager.sol";
 import {IRegistryManager, RegistryInit} from "../../interfaces/rootchain/registry/IRegistryManager.sol";
@@ -32,10 +22,10 @@ contract RegistryFactory is Context {
         address withdrawHandler
     );
 
-    RegistryManager internal _registryManager;
+    IRegistryManager internal _registryManager;
 
     address internal _exitHelperTemplete;
-    address internal _childChainManagerTemplete; // CustomChildChainManager instanse
+    address internal _childChainManagerTemplete; // CustomChildChainManager
     address internal _stakeManagerTemplete;
     address internal _depositManagerTemplete;
     address internal _withdrawHandlerTemplete;
@@ -43,26 +33,21 @@ contract RegistryFactory is Context {
     struct InitializeParams {
         address registryManager;
         address exitHelper;
-        address childChainManager;
+        address childChainManager; // CustomChildChainManager
         address stakeManager;
         address depositManager;
         address withdrawHandler;
     }
 
     struct CreateOption {
-        uint256 childChainId;
         uint256 minStake;
         uint256 minDelegate;
-        address admin;
         address owner;
         address token;
-        address checkpointInitializer;
-        address childStakeHandler; // validatorSet address on childchain
+        address childStakeHandler;
         address childDepositHandler;
         address childWithdrawManager;
-        string domain;
         IssuanceOption issuanceOp;
-        ICheckpointManager.Validator[] genesisValidatorSet;
     }
 
     enum IssuanceOption {
@@ -73,7 +58,7 @@ contract RegistryFactory is Context {
     }
 
     constructor(InitializeParams memory params) {
-        _registryManager = RegistryManager(params.registryManager);
+        _registryManager = IRegistryManager(params.registryManager);
         _exitHelperTemplete = params.exitHelper;
         _childChainManagerTemplete = params.childChainManager;
         _stakeManagerTemplete = params.stakeManager;
@@ -84,53 +69,50 @@ contract RegistryFactory is Context {
     // @dev
     // @param option
     // @return
-    function create(CreateOption calldata option)
-        public
+    function createChildchain(
+        uint256 childchainId,
+        CreateOption calldata option,
+        ICheckpointManager.Validator[] calldata genesisValidatorSet
+    )
+        external
         returns (
-            address checkpointManager,
-            address exitHelper,
-            address childChainManager,
-            address stakeManager,
-            address depositManager,
-            address withdrawHandler
+            address checkpointManagerAddress,
+            address exitHelperAddress,
+            address childChainManagerAddress,
+            address stakeManagerAddress,
+            address depositManagerAddress,
+            address withdrawHandlerAddress
         )
     {
-        require(!(_registryManager.isChildChainId(option.childChainId)), "chainId already set");
+        require(!(_registryManager.isChildChainId(childchainId)), "chainId already set");
         require(!(_registryManager.tokenizeOf(option.token)), "token already set");
+
         // deploy managers
         StateSender stateSender = new StateSender();
-        CheckpointManager checkpointManager = new CheckpointManager(option.checkpointInitializer);
-        ExitHelperProxy exitHelperProxy = new ExitHelperProxy(_exitHelperTemplete);
-        ChildChainManagerProxy childChainManagerProxy = new ChildChainManagerProxy(_childChainManagerTemplete);
-        StakeManagerProxy stakeManagerProxy = new StakeManagerProxy(_stakeManagerTemplete);
+        CheckpointManager checkpointManager = new CheckpointManager(address(this));
+        LogicProxy exitHelperProxy = new LogicProxy(_exitHelperTemplete);
+        LogicProxy childChainManagerProxy = new LogicProxy(_childChainManagerTemplete);
+        LogicProxy stakeManagerProxy = new LogicProxy(_stakeManagerTemplete);
         IBLS bls = IBLS(address(new BLS()));
-        DepositManagerProxy depositManagerProxy;
-        WithdrawHandlerProxy withdrawHandlerProxy;
+        LogicProxy depositManagerProxy;
+        LogicProxy withdrawHandlerProxy;
         if (option.issuanceOp == IssuanceOption.ONLYL1) {
-            depositManagerProxy = new DepositManagerProxy(_depositManagerTemplete);
+            depositManagerProxy = new LogicProxy(_depositManagerTemplete);
         } else {
-            withdrawHandlerProxy = new WithdrawHandlerProxy(_withdrawHandlerTemplete);
+            withdrawHandlerProxy = new LogicProxy(_withdrawHandlerTemplete);
         }
 
-        // change admin
-        exitHelperProxy.changeAdmin(option.admin);
-        childChainManagerProxy.changeAdmin(option.admin);
-        stakeManagerProxy.changeAdmin(option.admin);
-        if (address(depositManagerProxy) != address(0)) depositManagerProxy.changeAdmin(option.admin);
-        if (address(withdrawHandlerProxy) != address(0)) withdrawHandlerProxy.changeAdmin(option.admin);
-
-        // change owner
-        // checkpointManager.transferOwnership(option.owner);
-        // exitHelperProxy.transferOwnership(option.owner);
-        CustomChildChainManager(address(childChainManagerProxy)).transferOwnership(option.owner);
-        // stakeManagerProxy.transferOwnership(option.owner);
-        // depositManagerProxy.transferOwnership(option.owner);
-        // withdrawHandlerProxy.transferOwnership(option.owner);
+        // NOTE: change admin (set msg.sender)
+        exitHelperProxy.changeAdmin(_msgSender());
+        childChainManagerProxy.changeAdmin(_msgSender());
+        stakeManagerProxy.changeAdmin(_msgSender());
+        if (address(depositManagerProxy) != address(0)) depositManagerProxy.changeAdmin(_msgSender());
+        if (address(withdrawHandlerProxy) != address(0)) withdrawHandlerProxy.changeAdmin(_msgSender());
 
         require(
             _registryManager.registerChildChain(
                 RegistryInit(
-                    option.childChainId,
+                    childchainId,
                     option.token,
                     address(stateSender),
                     address(checkpointManager),
@@ -147,68 +129,85 @@ contract RegistryFactory is Context {
         // initialize proxies
         //
         // initialize checkpointManager
-        (bool success, bytes memory data) = address(checkpointManager).call{gas: gasleft()}(
+        (bool success, bytes memory returnData) = address(checkpointManager).call{gas: gasleft()}(
             abi.encodeWithSelector(
                 CheckpointManager(address(checkpointManager)).initialize.selector,
                 bls,
-                option.childChainId,
-                option.genesisValidatorSet
+                childchainId,
+                genesisValidatorSet
             )
         );
-        require(success, string.concat("CheckpointManager initialize failed: ", string(data)));
+        require(success, string.concat("CheckpointManager initialize failed: ", string(returnData)));
+
         // initialize exitHelperProxy
-        (success, data) = address(exitHelperProxy).call{gas: gasleft()}(
+        (success, returnData) = address(exitHelperProxy).call{gas: gasleft()}(
             abi.encodeWithSelector(ExitHelper(address(exitHelperProxy)).initialize.selector, address(checkpointManager))
         );
-        require(success, string.concat("ExitHelper initialize failed: ", string(data)));
+        require(success, string.concat("ExitHelper initialize failed: ", string(returnData)));
+
         // initialize CustomChildChainManagerProxy
-        (success, data) = address(childChainManagerProxy).call{gas: gasleft()}(
+        (success, returnData) = address(childChainManagerProxy).call{gas: gasleft()}(
             abi.encodeWithSelector(
-                CustomChildChainManager(address(childChainManagerProxy)).initialize.selector,
+                // CustomChildChainManager(address(childChainManagerProxy)).initialize.selector,
+                bytes4(keccak256("initialize(address,address,address,address,address)")),
                 address(stakeManagerProxy),
                 address(stateSender),
                 option.token,
                 option.childStakeHandler,
-                address(exitHelperProxy),
-                option.domain
+                address(exitHelperProxy)
             )
         );
-        require(success, string.concat("ChildChainManager initialize failed: ", string(data)));
+        require(success, string.concat("CustomChildChainManager initialize failed: ", string(returnData)));
+
+        // NOTE: change owner
+        // CustomChildChainManager(address(childChainManagerProxy)).transferOwnership(option.owner);
+        bytes memory callData = abi.encodeWithSelector(bytes4(keccak256("transferOwnership(address)")), option.owner);
+        address(childChainManagerProxy).call(callData);
+
         // initialize StakeManagerProxy
-        (success, data) = address(stakeManagerProxy).call{gas: gasleft()}(
+        (success, returnData) = address(stakeManagerProxy).call{gas: gasleft()}(
             abi.encodeWithSelector(
-                StakeManager(address(stakeManagerProxy)).initialize.selector,
+                // StakeManager(address(stakeManagerProxy)).initialize.selector,
+                bytes4(keccak256("initialize(address,uint256,uint256)")),
                 address(_registryManager),
                 option.minStake,
                 option.minDelegate
             )
         );
-        require(success, string.concat("StakeManager initialize failed: ", string(data)));
+        require(success, string.concat("StakeManager initialize failed: ", string(returnData)));
+
         // initialize DepositManagerProxy
-        (success, data) = address(depositManagerProxy).call{gas: gasleft()}(
-            abi.encodeWithSelector(
-                DepositManager(address(depositManagerProxy)).initialize.selector,
-                address(_registryManager),
-                address(stateSender),
-                option.childDepositHandler,
-                address(exitHelperProxy)
-            )
-        );
-        require(success, string.concat("DepositManager initialize failed: ", string(data)));
+        if (address(depositManagerProxy) != address(0)) {
+            (success, returnData) = address(depositManagerProxy).call{gas: gasleft()}(
+                abi.encodeWithSelector(
+                    // DepositManager(address(depositManagerProxy)).initialize.selector,
+                    bytes4(keccak256("initialize(address,address,address,address)")),
+                    address(_registryManager),
+                    address(stateSender),
+                    option.childDepositHandler,
+                    address(exitHelperProxy)
+                )
+            );
+            require(success, string.concat("DepositManager initialize failed: ", string(returnData)));
+        }
+
         // initialize WithdrawHandler
-        (success, data) = address(withdrawHandlerProxy).call{gas: gasleft()}(
-            abi.encodeWithSelector(
-                WithdrawHandler(address(withdrawHandlerProxy)).initialize.selector,
-                address(_registryManager),
-                address(stateSender),
-                option.childWithdrawManager,
-                address(exitHelperProxy)
-            )
-        );
-        require(success, string.concat("DepositManager initialize failed: ", string(data)));
+        if (address(withdrawHandlerProxy) != address(0)) {
+            (success, returnData) = address(withdrawHandlerProxy).call{gas: gasleft()}(
+                abi.encodeWithSelector(
+                    // WithdrawHandler(address(withdrawHandlerProxy)).initialize.selector,
+                    bytes4(keccak256("initialize(address,address,address,address)")),
+                    address(_registryManager),
+                    address(stateSender),
+                    option.childWithdrawManager,
+                    address(exitHelperProxy)
+                )
+            );
+            require(success, string.concat("WithdrawHandler initialize failed: ", string(returnData)));
+        }
 
         emit ChildChainCreated(
-            option.childChainId,
+            childchainId,
             address(checkpointManager),
             address(exitHelperProxy),
             address(childChainManagerProxy),
@@ -224,5 +223,6 @@ contract RegistryFactory is Context {
             address(depositManagerProxy),
             address(withdrawHandlerProxy)
         );
+        // return (address(0), address(0), address(0), address(0), address(0), address(0));
     }
 }

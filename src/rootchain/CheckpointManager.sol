@@ -40,7 +40,7 @@ contract CheckpointManager is ICheckpointManager, Initializable {
      * @param chainId_ Chain ID of the child chain
      */
     function initialize(IBLS newBls, uint256 chainId_, Validator[] calldata newValidatorSet) external initializer {
-        if (_INITIALIZER != address(0)) require(msg.sender == _INITIALIZER);
+        if (_INITIALIZER != address(0)) require(msg.sender == _INITIALIZER, "CheckpointManager: INVALID INITIALIZER");
 
         bls = newBls;
         // slither-disable-start events-maths
