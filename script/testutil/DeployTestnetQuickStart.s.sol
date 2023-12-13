@@ -4,17 +4,12 @@ import "forge-std/Script.sol";
 import "../../src/rootchain/registry/RegistryFactory.sol";
 import "../../src/interfaces/rootchain/ICheckpointManager.sol";
 import "../../src/interfaces/token/IChildToken.sol";
+import "./ValidatorKey.sol";
 import "forge-std/StdJson.sol";
 import "forge-std/console.sol";
 
 contract DeployTestnetQuickStartScript is Script {
     using stdJson for string;
-
-    struct ValidatorKey {
-        address _address;
-        bytes blsKey;
-        bytes pubKey;
-    }
 
     RegistryFactory internal _registryFactory;
     ICheckpointManager.Validator[] internal _genesisValidators;
@@ -39,7 +34,6 @@ contract DeployTestnetQuickStartScript is Script {
 
         _registryFactory = RegistryFactory(vm.envAddress("REGISTRY_FACTORY"));
 
-        console.log("SETUP: REGISTRY_FACTORY", vm.envAddress("REGISTRY_FACTORY"));
         console.log("SETUP: _registryFactory", address(_registryFactory));
 
         // console.log("range genesis validator checkpoints -------------------------------------------------");

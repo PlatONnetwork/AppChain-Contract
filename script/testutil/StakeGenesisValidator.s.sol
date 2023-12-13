@@ -5,17 +5,12 @@ import "../../src/rootchain/registry/RegistryFactory.sol";
 import "../../src/interfaces/rootchain/staking/IStakeManager.sol";
 import "../../src/interfaces/rootchain/staking/ICustomChildChainManager.sol";
 import "../../src/interfaces/token/IChildToken.sol";
+import "./ValidatorKey.sol";
 import "forge-std/StdJson.sol";
 import "forge-std/console.sol";
 
 contract StakeGenesisValidatorScript is Script {
     using stdJson for string;
-
-    struct ValidatorKey {
-        address _address;
-        bytes blsKey;
-        bytes pubKey;
-    }
 
     RegistryFactory internal _registryFactory;
     ValidatorStake[] internal _genesisStakes;
@@ -58,14 +53,11 @@ contract StakeGenesisValidatorScript is Script {
         _stakeManager = IStakeManager(vm.envAddress("STAKE_MANAGER"));
         _customChildChainManager = ICustomChildChainManager(vm.envAddress("CUSTOM_CHILDCHAIN_MAANAGER"));
 
-        console.log("SETUP: REGISTRY_FACTORY", vm.envAddress("REGISTRY_FACTORY"));
         console.log("SETUP: _registryFactory", address(_registryFactory));
-        console.log("SETUP: STAKE_MANAGER", vm.envAddress("STAKE_MANAGER"));
         console.log("SETUP: _stakeManager", address(_stakeManager));
-        console.log("SETUP: CUSTOM_CHILDCHAIN_MAANAGER", vm.envAddress("CUSTOM_CHILDCHAIN_MAANAGER"));
         console.log("SETUP: _customChildChainManager", address(_customChildChainManager));
 
-        console.log("range genesis validator stakes -------------------------------------------------");
+        // console.log("range genesis validator stakes -------------------------------------------------");
         // for (uint256 i = 0; i < _genesisStakes.length; i++) {
         //     console.log("SETUP: genesis validator index", i);
         //     console.log("SETUP: genesises owner", _genesisStakes[i].owner);
