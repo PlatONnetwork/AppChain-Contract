@@ -8,12 +8,14 @@ import "../../../src/rootchain/staking/CustomChildChainManager.sol";
 import "../../../src/rootchain/staking/StakeManager.sol";
 import "../../../src/rootchain/deposit/DepositManager.sol";
 import "../../../src/rootchain/withdraw/WithdrawHandler.sol";
+import "../../common/Constant.sol";
 
-contract RegistryTest is Test {
+contract RegistryTest is Constant, Test {
     RegistryFactory internal _registryFactory;
+    RegistryManager internal _registryManager;
 
     function setUp() public {
-        RegistryManager _registryManager = new RegistryManager();
+        _registryManager = new RegistryManager();
         ExitHelper _exitHelper = new ExitHelper();
         CustomChildChainManager _customChildChainManager = new CustomChildChainManager();
         StakeManager _stakeManager = new StakeManager();
@@ -54,9 +56,9 @@ contract RegistryTest is Test {
             10,
             address(0x62953f9213f899f2A51680C2fBB4282a2591bfc8),
             address(0x327C4148AE064148Fe05cab0843dE866a15EbCC1),
-            address(0x0000000000000000000000000000000000000006),
-            address(0x0000000000000000000000000000000000000008),
-            address(0x0000000000000000000000000000000000000009),
+            childStakeHandler,
+            childDepositHandler,
+            childWithdrawManager,
             issuanceOption
         );
         // _registryFactory.createChildchain(option);
