@@ -3,7 +3,7 @@ pragma solidity ^0.8.20;
 import "forge-std/Script.sol";
 import "../../src/rootchain/registry/RegistryFactory.sol";
 import "../../src/interfaces/rootchain/ICheckpointManager.sol";
-import "../../src/interfaces/token/IChildToken.sol";
+import "./TestnetToken.sol";
 import "./ValidatorKey.sol";
 import "forge-std/StdJson.sol";
 import "forge-std/console.sol";
@@ -46,20 +46,11 @@ contract DeployTestnetQuickStartScript is Script {
     }
 
     function run() external {
-        // NOTE: check if the limit book for the mint token in the owner account is sufficient.
-        IChildToken _token = IChildToken(vm.envAddress("TOKEN"));
-        uint256 _minterAllowance = _token.minterAllowance(vm.envAddress("OWNER"));
-        require(
-            _minterAllowance >= vm.envUint("STAKE_AMOUNT") * _genesisValidators.length,
-            "insufficient minterAllowance of owner"
-        );
-
         // create childchain
         uint256 childchainId = vm.envUint("CHILDCHAIN_ID");
         uint256 minStake = vm.envUint("MIN_STAKE");
         uint256 minDelegate = vm.envUint("MIN_DELEGATE");
         address owner = vm.envAddress("OWNER");
-        address token = vm.envAddress("TOKEN");
         address childStakeHandler = vm.envAddress("CHILD_STAKE_HANDLER");
         address childDepositHandler = vm.envAddress("CHILD_DEPOSIT_HANDLER");
         address childWithdrawManager = vm.envAddress("CHILD_WITHDRAW_MANAGER");
@@ -68,11 +59,21 @@ contract DeployTestnetQuickStartScript is Script {
 
         console.log("RUN: start build CreateOption ...");
 
+        vm.startBroadcast();
+
+        // TestnetToken token =
+        //     new TestnetToken{salt:  keccak256(abi.encodePacked(childchainId))}("Testnet xUSD", "APPUSD");
+
+        // deploy token
+        TestnetToken token = new TestnetToken("Testnet xUSD", "APPUSD");
+
+        console.log("RUN: Token address:", address(token));
+
         RegistryFactory.CreateOption memory option = RegistryFactory.CreateOption(
             minStake,
             minDelegate,
             owner,
-            token,
+            address(token),
             childStakeHandler,
             childDepositHandler,
             childWithdrawManager,
@@ -82,7 +83,6 @@ contract DeployTestnetQuickStartScript is Script {
         console.log("RUN: start call createChildchain ...");
         console.log("RUN: _registryFactory", address(_registryFactory));
 
-        vm.startBroadcast();
         (
             address checkpointManager,
             address exitHelper,
@@ -131,6 +131,10 @@ contract DeployTestnetQuickStartScript is Script {
         vm.writeLine(
             vm.envString("QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE"),
             string(abi.encodePacked("WithdrawHandler=", vm.toString(withdrawHandler)))
+        );
+        vm.writeLine(
+            vm.envString("QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE"),
+            string(abi.encodePacked("Token=", vm.toString(address(token))))
         );
     }
 }

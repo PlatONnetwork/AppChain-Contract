@@ -33,7 +33,6 @@
 |CHILDCHAIN_ID|chainId for childchain|12306|
 |MIN_STAKE|min amount threshold for stake|1000|
 |MIN_DELEGATE|min amount threshold for delegate|10|
-|TOKEN|token address for childchain token|0x...|
 |CHILD_STAKE_HANDLER|stakeHandler address of childchain|0x...|
 |CHILD_DEPOSIT_HANDLER|depositHandler address of childchain|0x...|
 |CHILD_WITHDRAW_MANAGER|withdrawManager address of childchain|0x...|

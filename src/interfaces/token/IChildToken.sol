@@ -8,11 +8,11 @@ import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 interface IChildToken is IERC20 {
     /**
      * @notice Mints an amount of tokens to a particular address
-     * @param account Account of the user to mint the tokens to
+     * @param to Account of the user to mint the tokens to
      * @param amount Amount of tokens to mint to the account
      * @return bool Returns true if function call is successful
      */
-    function mint(address account, uint256 amount) external returns (bool);
+    function mint(address to, uint256 amount) external returns (bool);
 
     function burn(uint256 amount) external returns (bool);
 

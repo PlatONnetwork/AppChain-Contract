@@ -1,28 +1,29 @@
 pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/utils/math/SafeMath.sol";
-import "../../src/interfaces/token/IChildToken.sol";
 
-contract TestnetToken is IChildToken {
+contract TestnetToken {
     using SafeMath for uint256;
 
-    string private _name;
-    string private _symbol;
+    string public name;
+    string public symbol;
+    uint256 public decimals;
     uint256 internal _totalSupply;
     mapping(address => uint256) private _balances;
     mapping(address => mapping(address => uint256)) private _allowed;
 
-    constructor(string memory name, string memory symbol) public {
-        _name = name;
-        _symbol = symbol;
+    constructor(string memory _name, string memory _symbol) public {
+        name = _name;
+        symbol = _symbol;
+        decimals = 6;
     }
 
     //ERC20
-    function totalSupply() external view override returns (uint256) {
+    function totalSupply() external view returns (uint256) {
         return _totalSupply;
     }
 
-    function balanceOf(address account) external view override returns (uint256) {
+    function balanceOf(address account) external view returns (uint256) {
         return _balances[account];
     }
 
@@ -34,12 +35,12 @@ contract TestnetToken is IChildToken {
         _balances[to] = _balances[to].add(value);
     }
 
-    function transfer(address to, uint256 value) external override returns (bool) {
-        _transfer(msg.sender, to, value);
+    function transfer(address to, uint256 amount) external returns (bool) {
+        _transfer(msg.sender, to, amount);
         return true;
     }
 
-    function allowance(address owner, address spender) external view override returns (uint256) {
+    function allowance(address owner, address spender) external view returns (uint256) {
         return _allowed[owner][spender];
     }
 
@@ -49,21 +50,21 @@ contract TestnetToken is IChildToken {
         _allowed[owner][spender] = value;
     }
 
-    function approve(address spender, uint256 value) external override returns (bool) {
-        _approve(msg.sender, spender, value);
+    function approve(address spender, uint256 amount) external returns (bool) {
+        _approve(msg.sender, spender, amount);
         return true;
     }
 
-    function transferFrom(address from, address to, uint256 value) external override returns (bool) {
-        require(value <= _allowed[from][msg.sender], "transfer amount exceeds allowance");
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        require(amount <= _allowed[from][msg.sender], "transfer amount exceeds allowance");
 
-        _transfer(from, to, value);
-        _allowed[from][msg.sender] = _allowed[from][msg.sender].sub(value);
+        _transfer(from, to, amount);
+        _allowed[from][msg.sender] = _allowed[from][msg.sender].sub(amount);
         return true;
     }
 
     // IERC20Mintable
-    function mint(address to, uint256 amount) external override returns (bool) {
+    function mint(address to, uint256 amount) external returns (bool) {
         require(amount > 0, "mint amount not greater than 0");
         _totalSupply = _totalSupply.add(amount);
         _balances[to] = _balances[to].add(amount);
@@ -80,12 +81,12 @@ contract TestnetToken is IChildToken {
     }
 
     // ERC20Burnable
-    function burn(uint256 amount) external override returns (bool) {
+    function burn(uint256 amount) external returns (bool) {
         _burn(msg.sender, amount);
         return true;
     }
 
-    function burnFrom(address account, uint256 amount) external override returns (bool) {
+    function burnFrom(address account, uint256 amount) external returns (bool) {
         _burn(account, amount);
         _allowed[account][msg.sender] = _allowed[account][msg.sender].sub(amount);
         return true;

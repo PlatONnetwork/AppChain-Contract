@@ -49,6 +49,7 @@ source ${QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE}
 
 export STAKE_MANAGER=${StakeManager}
 export CUSTOM_CHILDCHAIN_MAANAGER=${CustomChildChainManager}
+export TOKEN=${Token}
 
 
 
