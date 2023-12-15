@@ -8,6 +8,8 @@ pragma solidity ^0.8.20;
  *     @dev The contract is used to submit checkpoints and verify that they have been signed as expected.
  */
 interface ICheckpointManager {
+    event CheckpointSubmitted(uint64 indexed epoch, uint64 indexed blockNumber);
+
     struct Checkpoint {
         uint64 epoch;
         uint64 viewNumber;
