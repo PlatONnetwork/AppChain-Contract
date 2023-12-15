@@ -107,7 +107,7 @@ contract CheckpointManager is ICheckpointManager, Initializable {
 
         _setNewValidatorSet(newValidatorSet);
 
-        emit CheckpointSubmitted(checkpoint.epoch, checkpoint.blockNumber);
+        emit CheckpointSubmitted(checkpoint.epoch, checkpoint.blockNumber, checkpoint.eventRoot);
     }
 
     /**
