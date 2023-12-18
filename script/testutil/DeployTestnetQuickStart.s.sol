@@ -27,22 +27,18 @@ contract DeployTestnetQuickStartScript is Script {
 
         //
         for (uint256 i = 0; i < _genesisValidatorKeys.length; i++) {
+            // console.log("blsUncompressedKey size:", _genesisValidatorKeys[i].blsUncompressedKey.length);
+            // console.logBytes(_genesisValidatorKeys[i].blsUncompressedKey);
+
             // build validator for checkpoint manager
-            _genesisValidators[i] =
-                ICheckpointManager.Validator(_genesisValidatorKeys[i]._address, _genesisValidatorKeys[i].blsKey);
+            _genesisValidators[i] = ICheckpointManager.Validator(
+                _genesisValidatorKeys[i]._address, _genesisValidatorKeys[i].blsUncompressedKey
+            );
         }
 
         _registryFactory = RegistryFactory(vm.envAddress("REGISTRY_FACTORY"));
 
         console.log("SETUP: _registryFactory", address(_registryFactory));
-
-        // console.log("range genesis validator checkpoints -------------------------------------------------");
-        // for (uint256 i = 0; i < _genesisValidators.length; i++) {
-        //     console.log("SETUP: genesis validator index", i);
-        //     console.log("SETUP: genesises address", _genesisValidators[i]._address);
-        //     console.log("SETUP: genesises blsKey");
-        //     console.logBytes(_genesisValidators[i].blsKey);
-        // }
     }
 
     function run() external {
@@ -84,6 +80,7 @@ contract DeployTestnetQuickStartScript is Script {
         console.log("RUN: _registryFactory", address(_registryFactory));
 
         (
+            address stateSender,
             address checkpointManager,
             address exitHelper,
             address childChainManager,
@@ -96,6 +93,7 @@ contract DeployTestnetQuickStartScript is Script {
 
         vm.stopBroadcast();
 
+        console.log("RUN: StateSender address:", stateSender);
         console.log("RUN: CheckpointManager address:", checkpointManager);
         console.log("RUN: ExitHelper:", exitHelper);
         console.log("RUN: CustomChildChainManager:", childChainManager);
@@ -107,6 +105,10 @@ contract DeployTestnetQuickStartScript is Script {
         vm.writeLine(
             vm.envString("QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE"),
             string(abi.encodePacked("ChildchainId=", vm.toString(childchainId)))
+        );
+        vm.writeLine(
+            vm.envString("QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE"),
+            string(abi.encodePacked("StateSender=", vm.toString(stateSender)))
         );
         vm.writeLine(
             vm.envString("QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE"),

@@ -37,6 +37,9 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
     function stakeFor(ValidatorStake calldata stake) external {
         require(stake.stakeAmount >= minStake, "INVALID_STAKE_AMOUNT");
         require(stake.commissionRate <= MAX_COMMISION_RATE, "INVALID_COMMISSION_RATE");
+        require(stake.pubKey.length == 64, "INVALIDA_ECDSA_PUBKEY");
+        require(stake.blsKey.length == 48, "INVALIDA_BLS_PUBKEY");
+
         uint256 id = registryManager.idFor(address(this));
         IERC20(registryManager.tokenOf(id)).safeTransferFrom(_msgSender(), address(this), stake.stakeAmount);
         address validator = (stake.pubKey)._getSignerFromPubKey();

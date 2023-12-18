@@ -68,6 +68,7 @@ contract CreateChildchainScript is Script {
 
         vm.startBroadcast();
         (
+            address stateSender,
             address checkpointManager,
             address exitHelper,
             address childChainManager,
@@ -80,6 +81,7 @@ contract CreateChildchainScript is Script {
 
         vm.stopBroadcast();
 
+        console.log("RUN: StateSender address:", stateSender);
         console.log("RUN: CheckpointManager address:", checkpointManager);
         console.log("RUN: ExitHelper:", exitHelper);
         console.log("RUN: CustomChildChainManager:", childChainManager);
@@ -91,6 +93,10 @@ contract CreateChildchainScript is Script {
         vm.writeLine(
             vm.envString("CREATE_CHILDCHAIN_RESULT_FILE"),
             string(abi.encodePacked("ChildchainId=", vm.toString(childchainId)))
+        );
+        vm.writeLine(
+            vm.envString("CREATE_CHILDCHAIN_RESULT_FILE"),
+            string(abi.encodePacked("StateSender=", vm.toString(stateSender)))
         );
         vm.writeLine(
             vm.envString("CREATE_CHILDCHAIN_RESULT_FILE"),
