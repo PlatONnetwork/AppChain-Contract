@@ -33,7 +33,7 @@ fi
 
 echo "begin quickstart testnet ..."
 
-forge script script/testutil/DeployTestnetQuickStart.s.sol:DeployTestnetQuickStartScript --rpc-url $BLOCK_CHAIN_NET_RPC_URL --broadcast --verify -vvvv  --via-ir  --legacy  --skip .t.sol \
+forge script script/testutil/DeployTestnetQuickStart.s.sol:DeployTestnetQuickStartScript --rpc-url $BLOCK_CHAIN_NET_RPC_URL --broadcast -vvvv  --via-ir  --legacy  --skip .t.sol \
  --keystore ${CREATER_KEY_STORE} --password-file ${CREATER_PASSWORD_FILE}  --sender $CREATER  --use solc:0.8.22 
 
 if [ $? -ne 0 ]
@@ -56,7 +56,7 @@ export TOKEN=${Token}
 # stake genesis validator ...
 echo "begin stake genesis validators ..."
 
-forge script script/testutil/StakeGenesisValidator.s.sol:StakeGenesisValidatorScript  --rpc-url $BLOCK_CHAIN_NET_RPC_URL --broadcast --verify -vvvv  --legacy  --skip .t.sol \
+forge script script/testutil/StakeGenesisValidator.s.sol:StakeGenesisValidatorScript  --rpc-url $BLOCK_CHAIN_NET_RPC_URL --broadcast -vvvv  --legacy  --skip .t.sol \
  --keystore ${OWNER_KEY_STORE} --password-file ${OWNER_PASSWORD_FILE}  --sender $OWNER  --use solc:0.8.22
 
 if [ $? -ne 0 ]

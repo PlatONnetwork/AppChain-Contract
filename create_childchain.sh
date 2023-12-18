@@ -24,7 +24,7 @@ fi
 
 echo "start deploy contract ..."
 
-forge script script/create/CreateChildchain.s.sol:CreateChildchainScript  --rpc-url $BLOCK_CHAIN_NET_RPC_URL --broadcast --verify -vvvv  --via-ir  --legacy  --skip .t.sol \
+forge script script/create/CreateChildchain.s.sol:CreateChildchainScript  --rpc-url $BLOCK_CHAIN_NET_RPC_URL --broadcast -vvvv  --via-ir  --legacy  --skip .t.sol \
  --keystore ${CREATER_KEY_STORE} --password-file ${CREATER_PASSWORD_FILE}  --sender $CREATER  --use solc:0.8.22 
 
 if [ $? -ne 0 ]
