@@ -58,7 +58,7 @@ contract CheckpointManager is ICheckpointManager, Initializable {
         uint256 leafIndex,
         bytes32[] calldata proof
     ) external {
-        require(currentValidatorSetHash == checkpointMetadata.currentValidatorSetHash, "INVALID_VALIDTOR_SET_HASH");
+        require(currentValidatorSetHash == checkpointMetadata.currentValidatorSetHash, "INVALID_VALIDATOR_SET_HASH");
 
         bytes32 nextValidatorSetHash = keccak256(abi.encode(newValidatorSet));
         bytes[] memory checkpointData = new bytes[](9);
