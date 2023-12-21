@@ -64,6 +64,7 @@ contract RegistryTest is Constant, Test {
         // _registryFactory.createChildchain(option);
 
         (
+            address stateSender,
             address checkpointManager,
             address exitHelper,
             address childChainManager,
@@ -72,6 +73,7 @@ contract RegistryTest is Constant, Test {
             address withdrawHandler
         ) = _registryFactory.createChildchain(12306, option, _genesisValidators);
 
+        console.log("StateSender address:", stateSender);
         console.log("CheckpointManager address:", checkpointManager);
         console.log("ExitHelper:", exitHelper);
         console.log("CustomChildChainManager:", childChainManager);

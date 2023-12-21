@@ -134,7 +134,8 @@ contract RegistryFactory is Context {
         (success, returnData) = address(childChainManagerProxy).call{gas: gasleft()}(
             abi.encodeWithSelector(
                 // CustomChildChainManager(address(childChainManagerProxy)).initialize.selector,
-                bytes4(keccak256("initialize(address,address,address,address,address)")),
+                bytes4(keccak256("initialize(address,address,address,address,address,address)")),
+                option.owner,
                 address(stakeManagerProxy),
                 address(stateSender),
                 option.token,
@@ -143,11 +144,6 @@ contract RegistryFactory is Context {
             )
         );
         require(success, string.concat("CustomChildChainManager initialize failed,", string(returnData)));
-
-        // NOTE: change owner
-        // CustomChildChainManager(address(childChainManagerProxy)).transferOwnership(option.owner);
-        bytes memory callData = abi.encodeWithSelector(bytes4(keccak256("transferOwnership(address)")), option.owner);
-        address(childChainManagerProxy).call(callData);
 
         // initialize StakeManagerProxy
         (success, returnData) = address(stakeManagerProxy).call{gas: gasleft()}(
@@ -205,7 +201,7 @@ contract RegistryFactory is Context {
                     address(withdrawHandlerProxy)
                 )
             ),
-            "register childChain failed"
+            "register childchain failed"
         );
 
         emit ChildChainCreated(

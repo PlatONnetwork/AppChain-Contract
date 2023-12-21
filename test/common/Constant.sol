@@ -3,6 +3,7 @@ pragma solidity ^0.8.20;
 contract Constant {
     // common options:
     uint256 constant chainId = 31338;
+    uint256 constant childChainId = 12306;
 
     uint256 constant adminPrivateKey = uint256(0x5e453267510176fe826c6852bc11408a5d4875e93019be51172be5f6136718b1);
     address constant admin = 0xA9BB6c15C58EF8EDf98E810c32427982e46993E0;
@@ -35,10 +36,19 @@ contract Constant {
     uint256 constant lisaPrivateKey = uint256(0x55ef7a25bba3449344d8a1e525ba3ca4999bdc763be4efaf9e94a4de396f8370);
     address constant lisa = 0x10506aB975D36aa781B77C1Ce204F46e8f87dA57;
 
+    address constant emptyRegistryFactoryAddress = address(0);
+    address constant emptyCheckpointManagerAddress = address(0);
+    address constant emptyDepositManagerAddress = address(0);
+    address constant emptyWithdrawManagerAddress = address(0);
+
+    bytes constant emptyBytes = bytes("");
     string constant emptyStr = "";
     address constant zeroAddr = address(0);
     bytes32 constant empty32 = bytes32(0);
     uint256 constant uint256Max = type(uint256).max;
+
+    uint256 constant minStake = 100000000;
+    uint256 constant minDelegate = 100;
 
     // zero signature
     bytes zeroSignature = "00000000000000000000000000000000000000000000000000000000000000000";

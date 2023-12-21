@@ -35,10 +35,13 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
      * @inheritdoc IStakeManager
      */
     function stakeFor(ValidatorStake calldata stake) external {
-        require(stake.stakeAmount >= minStake, "INVALID_STAKE_AMOUNT");
-        require(stake.commissionRate <= MAX_COMMISION_RATE, "INVALID_COMMISSION_RATE");
-        require(stake.pubKey.length == 64, "INVALIDA_ECDSA_PUBKEY");
-        require(stake.blsKey.length == 48, "INVALIDA_BLS_PUBKEY");
+        require(stake.stakeAmount >= minStake, "StakeManager: INVALID_STAKE_AMOUNT");
+        require(
+            0 <= stake.commissionRate && stake.commissionRate <= MAX_COMMISION_RATE,
+            "StakeManager: INVALID_COMMISSION_RATE"
+        );
+        require(stake.pubKey.length == 64, "StakeManager: INVALIDA_ECDSA_PUBKEY");
+        require(stake.blsKey.length == 48, "StakeManager: INVALIDA_BLS_PUBKEY");
 
         uint256 id = registryManager.idFor(address(this));
         IERC20(registryManager.tokenOf(id)).safeTransferFrom(_msgSender(), address(this), stake.stakeAmount);
@@ -71,7 +74,7 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
      * @inheritdoc IStakeManager
      */
     function delegateFor(address validator, address delegator, uint256 amount) external {
-        require(amount >= minDelegate, "INVALID_DELEGATE_AMOUNT");
+        require(amount >= minDelegate, "StakeManager: INVALID_DELEGATE_AMOUNT");
         uint256 id = registryManager.idFor(address(this));
         IERC20(registryManager.tokenOf(id)).safeTransferFrom(_msgSender(), address(this), amount);
         _addDelegation(validator, _msgSender(), amount);

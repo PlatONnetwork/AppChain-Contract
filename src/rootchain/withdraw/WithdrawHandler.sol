@@ -18,22 +18,22 @@ contract WithdrawHandler is Context, IWithdrawHandler, Initializable {
     IRegistryManager public registryManager;
     IStateSender private _stateSender;
     address private _childWithdrawManager; // WithdrawManager address on ChildChain
-    address private _childChainHelper;
+    address private _exitHelper;
 
     function initialize(
         address newRegistryManager,
         address newStateSender,
         address newChildWithdrawManager,
-        address newChildChainHelper
+        address newExitHelper
     ) public initializer {
         registryManager = IRegistryManager(newRegistryManager);
         _stateSender = IStateSender(newStateSender);
         _childWithdrawManager = newChildWithdrawManager;
-        _childChainHelper = newChildChainHelper;
+        _exitHelper = newExitHelper;
     }
 
     function onL2StateReceive(uint256, /*id*/ address sender, bytes calldata data) external {
-        require(_msgSender() == _childChainHelper, "WithdrawHandler: ONLY_CHILD_CHAIN_HELPER");
+        require(_msgSender() == _exitHelper, "WithdrawHandler: ONLY_EXIT_HELPER");
         require(sender == _childWithdrawManager, "WithdrawHandler: ONLY_CHILD_WITHDRAW_MANAGER");
 
         if (bytes32(data[:32]) == DEPOSIT_SIG) {

@@ -5,6 +5,8 @@ pragma solidity ^0.8.20;
  * @notice Helper contract to process exits from stored event roots in CheckpointManager
  */
 interface IExitHelper {
+    event ExitProcessed(uint256 indexed id, bool indexed success, bytes returnData);
+
     struct BatchExitInput {
         uint256 blockNumber;
         uint256 leafIndex;

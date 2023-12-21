@@ -1,0 +1,10 @@
+[
+    {
+        "blsKey":"0xb0de65dd04ed36c62875b8edf74cf990b4f7765d22bd5714da5787415a5add35b2a639a54c4f85a866363d0c647a85e6",
+        "commissionRate":10,
+        "owner":"0x1eEEBc3900803a28ca6E68Eb98FDeCf98350D97B",
+        "pubKey":"0xb7f68894c4c39af5d55a1d2a1ff133876dd34eebb159f47e2ada54b5810453619eb53b067cf2f5da736d329be24f9446691fd28ee9e4f39493ef7d79934c5fd5",
+        "stakeAmount":200000000000
+        
+    }
+]

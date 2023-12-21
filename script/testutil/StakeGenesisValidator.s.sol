@@ -65,7 +65,7 @@ contract StakeGenesisValidatorScript is Script {
         // use the owner account to mint coins for the owner.
         uint256 totalStakeAmount = vm.envUint("STAKE_AMOUNT") * _genesisStakes.length;
         _token.mint(vm.envAddress("OWNER"), totalStakeAmount);
-        console.log("here!!!!!~");
+
         // approve
         _token.approve(address(_stakeManager), totalStakeAmount);
 

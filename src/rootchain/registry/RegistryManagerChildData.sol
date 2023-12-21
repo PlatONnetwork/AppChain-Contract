@@ -71,7 +71,7 @@ abstract contract RegistryManagerChildData {
      */
     function _stateSenderOf(uint256 id) internal view returns (address sender) {
         sender = _contracts[_STATE_SENDER][id];
-        require(sender != address(0), "RegistryManagerChildData: INVALID_ID");
+        require(sender != address(0), "RegistryManagerChildData: INVALID_CHILD_CHAIN_ID");
     }
 
     /**
@@ -81,7 +81,7 @@ abstract contract RegistryManagerChildData {
      */
     function _checkpointManagerOf(uint256 id) internal view returns (address manager) {
         manager = _contracts[_CHECKPOINT_MANAGER][id];
-        require(manager != address(0), "RegistryManagerChildData: INVALID_ID");
+        require(manager != address(0), "RegistryManagerChildData: INVALID_CHILD_CHAIN_ID");
     }
 
     /**
@@ -91,7 +91,7 @@ abstract contract RegistryManagerChildData {
      */
     function _exitHelperOf(uint256 id) internal view returns (address helper) {
         helper = _contracts[_EXIT_HELPER][id];
-        require(helper != address(0), "RegistryManagerChildData: INVALID_ID");
+        require(helper != address(0), "RegistryManagerChildData: INVALID_CHILD_CHAIN_ID");
     }
 
     /**
@@ -101,7 +101,7 @@ abstract contract RegistryManagerChildData {
      */
     function _childChainManagerOf(uint256 id) internal view returns (address manager) {
         manager = _contracts[_CHILD_CHAIN_MANAGER][id];
-        require(manager != address(0), "RegistryManagerChildData: INVALID_ID");
+        require(manager != address(0), "RegistryManagerChildData: INVALID_CHILD_CHAIN_ID");
     }
 
     /**
@@ -111,7 +111,7 @@ abstract contract RegistryManagerChildData {
      */
     function _stakeManagerOf(uint256 id) internal view returns (address manager) {
         manager = _contracts[_STAKE_MANAGER][id];
-        require(manager != address(0), "RegistryManagerChildData: INVALID_ID");
+        require(manager != address(0), "RegistryManagerChildData: INVALID_CHILD_CHAIN_ID");
     }
 
     /**
@@ -121,7 +121,7 @@ abstract contract RegistryManagerChildData {
      */
     function _depositManagerOf(uint256 id) internal view returns (address manager) {
         manager = _contracts[_DEPOSIT_MANAGER][id];
-        require(manager != address(0), "RegistryManagerChildData: INVALID_ID");
+        require(manager != address(0), "RegistryManagerChildData: INVALID_CHILD_CHAIN_ID");
     }
 
     /**
@@ -131,7 +131,7 @@ abstract contract RegistryManagerChildData {
      */
     function _withdrawHandlerOf(uint256 id) internal view returns (address handler) {
         handler = _contracts[_WITHDRAW_HANDLER][id];
-        require(handler != address(0), "RegistryManagerChildData: INVALID_ID");
+        require(handler != address(0), "RegistryManagerChildData: INVALID_CHILD_CHAIN_ID");
     }
 
     /**
@@ -146,7 +146,7 @@ abstract contract RegistryManagerChildData {
 
     function _tokenOf(uint256 id) internal view returns (address token) {
         token = _tokens[id];
-        require(address(token) != address(0), "RegistryManagerChildData: INVALID_ID");
+        require(address(token) != address(0), "RegistryManagerChildData: INVALID_CHILD_CHAIN_ID");
     }
 
     function _tokenizeOf(address token) internal view returns (bool) {

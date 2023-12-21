@@ -17,22 +17,22 @@ contract DepositManager is Context, IDepositManager, Initializable {
     IRegistryManager public registryManager;
     IStateSender private _stateSender;
     address private _childDepositHandler; // DepositHandler address on ChildChain
-    address private _childChainHelper;
+    address private _exitHelper;
 
     function initialize(
         address newRegistryManager,
         address newStateSender,
         address newChildDepositHandler,
-        address newChildChainHelper
+        address newExitHelper
     ) public initializer {
         registryManager = IRegistryManager(newRegistryManager);
         _stateSender = IStateSender(newStateSender);
         _childDepositHandler = newChildDepositHandler;
-        _childChainHelper = newChildChainHelper;
+        _exitHelper = newExitHelper;
     }
 
     function onL2StateReceive(uint256, /*id*/ address sender, bytes calldata data) external {
-        require(msg.sender == _childChainHelper, "DepositManager: ONLY_CHILD_CHAIN_HELPER");
+        require(msg.sender == _exitHelper, "DepositManager: ONLY_EXIT_HELPER");
         require(sender == _childDepositHandler, "DepositManager: ONLY_CHILD_DEPOSIT_HANDLER");
 
         if (bytes32(data[:32]) == WITHDRAW_SIG) {

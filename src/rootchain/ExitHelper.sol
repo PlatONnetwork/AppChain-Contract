@@ -10,8 +10,6 @@ contract ExitHelper is IExitHelper, Initializable {
     ICheckpointManager public checkpointManager;
     address public caller;
 
-    event ExitProcessed(uint256 indexed id, bool indexed success, bytes returnData);
-
     modifier onlyInitialized() {
         require(address(checkpointManager) != address(0), "ExitHelper: NOT_INITIALIZED");
 
@@ -26,7 +24,7 @@ contract ExitHelper is IExitHelper, Initializable {
     function initialize(address newCheckpointManager) external initializer {
         require(
             newCheckpointManager != address(0) && Address.isContract(newCheckpointManager),
-            "ExitHelper: INVALID_ADDRESS"
+            "ExitHelper: INVALID_CHECKPOINT_MANAGER"
         );
         checkpointManager = ICheckpointManager(newCheckpointManager);
     }

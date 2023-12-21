@@ -39,4 +39,25 @@ contract MyTest is Test {
         console.log("publicKey length", pubKey.length);
         console.log("address", address(uint160(uint256(keccak256(pubKey)))));
     }
+
+    function testEncodeStateSyncForStake() public {
+        bytes memory pubKey = abi.encodePacked(
+            hex"c176a1fc403390196ad34a7c359584351b96c26bfd2aa6141d73201583478e6886c30f61e44264bf65aae3739c07d5c13deee0315f11b7baa5b1c4745e0839a8"
+        );
+        bytes memory blsKey = abi.encodePacked(
+            hex"aaaa15e874faacba16fd8d0d5fd28102d02014e21c891b9ad736724b3a892e52e4808cd0e5d79c25a328f7baaacfa1a3"
+        );
+        address owner = address(0xcE7954b1EC63f7E100b33ad6fc350026953Ec726);
+        uint256 amount = 1000000000;
+        uint256 commissionRate = 80;
+        address validator = address(uint160(uint256(keccak256(pubKey))));
+
+        console.log("validator", validator);
+
+        bytes32 _STAKE_SIG = keccak256("STAKE");
+        bytes memory data = abi.encode(_STAKE_SIG, validator, owner, amount, commissionRate, blsKey, pubKey);
+
+        console.log("stateSync data for stake");
+        console.logBytes(data);
+    }
 }

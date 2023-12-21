@@ -31,13 +31,13 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
 
     mapping(address => Validator) public validators;
 
-    // @todo maybe delete
     modifier onlyValidator(address validator) {
         if (!validators[validator].isActive) revert Unauthorized("DEACTIVATED VALIDATOR");
         _;
     }
 
     function initialize(
+        address newOwner,
         address newStakeManager,
         address newStateSender,
         address newToken,
@@ -45,8 +45,8 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
         address newExitHelper
     ) public initializer {
         require(
-            newStakeManager != address(0) && newStateSender != address(0) && newToken != address(0)
-                && newChildStakeHandle != address(0) && newExitHelper != address(0),
+            newOwner != address(0) && newStakeManager != address(0) && newStateSender != address(0)
+                && newToken != address(0) && newChildStakeHandle != address(0) && newExitHelper != address(0),
             "CustomChildChainManager: INVALID_INITIALIZE_INPUT"
         );
         __ChildChainManager_init(newStakeManager);
@@ -54,7 +54,7 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
         _token = IERC20(newToken);
         _childStakeHandler = newChildStakeHandle;
         _exitHelper = newExitHelper;
-        _transferOwnership(msg.sender);
+        _transferOwnership(newOwner);
     }
 
     /**
@@ -87,7 +87,9 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
      * @inheritdoc ICustomChildChainManager
      */
     function onL2StateReceive(uint256 id, address sender, bytes calldata data) external {
-        if (msg.sender != _exitHelper || sender != _childStakeHandler) revert Unauthorized("exitHelper");
+        require(msg.sender == _exitHelper, "CustomChildChainManager: ONLY_EXIT_HELPER");
+        require(sender == _childStakeHandler, "CustomChildChainManager: ONLY_CHILD_STAKE_HANDLER");
+
         if (bytes32(data[:32]) == _UNSTAKE_SIG) {
             (address validator, uint256 amount) = abi.decode(data[32:], (address, uint256));
             _unstake(validator, amount);
@@ -96,8 +98,10 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
                 abi.decode(data[32:], (address[], uint256, uint256));
             _slash(id, validatorsToSlash, slashingPercentage, slashIncentivePercentage);
         } else if (bytes32(data[:32]) == _UNDELEGATE_SIG) {
-            (address validator, address delegter, uint256 amount) = abi.decode(data[32:], (address, address, uint256));
-            _undelegation(validator, delegter, amount);
+            (address validator, address delegator, uint256 amount) = abi.decode(data[32:], (address, address, uint256));
+            _undelegation(validator, delegator, amount);
+        } else {
+            revert("CustomChildChainManager: INVALID_METHOD_SIGNATURE");
         }
     }
 
@@ -163,8 +167,8 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
         _removeIfValidatorUnstaked(validator);
     }
 
-    function _undelegation(address validator, address delegter, uint256 amount) internal {
-        _stakeManager.releaseDelegationOf(validator, delegter, amount);
+    function _undelegation(address validator, address delegator, uint256 amount) internal {
+        _stakeManager.releaseDelegationOf(validator, delegator, amount);
     }
 
     function _slash(
@@ -209,7 +213,7 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
 
     function _register(address _validator, address owner, bytes memory pubKey, bytes memory blsKey) internal {
         Validator storage validator = validators[_validator];
-        if (validator.isActive) revert Unauthorized("ACTIVATED VALIDATOR");
+        if (validator.isActive) revert Unauthorized("VALIDATOR ALREADY ACTIVATED");
         // _verifyValidatorRegistration(msg.sender, signature, pubkey);
         validator.owner = owner;
         validator.pubKey = pubKey;

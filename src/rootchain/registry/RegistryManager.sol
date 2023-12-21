@@ -3,6 +3,7 @@ pragma solidity ^0.8.20;
 import "@openzeppelin-upgradeable/contracts/proxy/utils/Initializable.sol";
 import "@openzeppelin-upgradeable/contracts/access/OwnableUpgradeable.sol";
 import "@openzeppelin/contracts/utils/Context.sol";
+import "@openzeppelin/contracts/utils/Address.sol";
 import "./RegistryManagerChildData.sol";
 import "../../interfaces/rootchain/registry/IRegistryManager.sol";
 import "../../interfaces/rootchain/registry/IRegistryManager.sol";
@@ -16,6 +17,8 @@ contract RegistryManager is Initializable, OwnableUpgradeable, IRegistryManager,
     }
 
     function initialize(address newOwner, address factory) public initializer {
+        require(newOwner != address(0), "RegistryManager: INVALID_OWNER");
+        require(factory != address(0) && Address.isContract(factory), "RegistryManager: INVALID_REGISTRY_FACTORY");
         _transferOwnership(newOwner);
         _registryFactory = factory;
         emit RegistryFactorySet(factory);
