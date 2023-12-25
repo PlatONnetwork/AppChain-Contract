@@ -173,7 +173,7 @@ contract ExpectRevert is Test {
     }
 
     function _revertInvalidValidatorSetHashForCheckpointManager() internal {
-        vm.expectRevert(abi.encodePacked("INVALID_VALIDTOR_SET_HASH"));
+        vm.expectRevert(abi.encodePacked("INVALID_VALIDATOR_SET_HASH"));
     }
 
     function _revertInvalidExtendRootForCheckpointManager() internal {

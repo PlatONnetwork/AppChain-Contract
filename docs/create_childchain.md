@@ -38,7 +38,7 @@
 |CHILD_DEPOSIT_HANDLER|depositHandler address of childchain|0x...|
 |CHILD_WITHDRAW_MANAGER|withdrawManager address of childchain|0x...|
 |ISSUANCE_OPTION|issuance option for childchain token|0: none; 1: only L1; 2: only L2; 3: both|
-|GENESIS_VALIDATORS_KEY_JSON_FILE|JSON file for the key of Genesis validator for childchain (NOTE: for checkpoint manager)|eg: genesisValidators.json|
+|GENESIS_VALIDATORS_KEY_JSON_FILE|JSON file for the key of Genesis validator for childchain (NOTE: for checkpoint manager)|eg: "/genesisValidators.json"|
 
 
 ## JSON file for the key of Genesis validator

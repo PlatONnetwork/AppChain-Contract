@@ -149,41 +149,91 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
         }
     }
 
-    function testStakeForGenesisValidators() public {
+    // for internal
+
+    function _testStakeValidator(uint256 _mintAmount, ValidatorStake memory _stakeInfo) internal {
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
-        _mockToken.mint(gavin, _totalGenesisValidatorStakeAmount);
+        _mockToken.mint(gavin, _mintAmount);
 
         vm.startPrank(gavin);
-        _mockToken.approve(address(_stakeManager), _totalGenesisValidatorStakeAmount);
-        for (uint256 i = 0; i < _genesisValidators.length; i++) {
-            _stakeManager.stakeFor(_genesisValidators[i]);
-        }
+        _mockToken.approve(address(_stakeManager), _mintAmount);
+        _stakeManager.stakeFor(_stakeInfo);
         vm.stopPrank();
-        assertEq(_customChildChainManager.genesisSet().length, _genesisValidators.length);
+        assertEq(_customChildChainManager.genesisSet().length, 1);
+
+        //
+        assertEq(
+            _customChildChainManager.genesisSet()[0].initialStake,
+            _stakeInfo.stakeAmount,
+            string.concat(
+                "invalid stakeAmount, initialStake:",
+                vm.toString(_customChildChainManager.genesisSet()[0].initialStake),
+                "expect amount:",
+                vm.toString(_stakeInfo.stakeAmount)
+            )
+        );
+        assertEq(
+            _customChildChainManager.genesisSet()[0].owner,
+            _stakeInfo.owner,
+            string.concat(
+                "invalid owner, initialOnwer:",
+                vm.toString(_customChildChainManager.genesisSet()[0].owner),
+                "expect owner:",
+                vm.toString(_stakeInfo.owner)
+            )
+        );
+
+        address validator = address(uint160(uint256(keccak256(_stakeInfo.pubKey))));
+
+        assertEq(
+            _customChildChainManager.genesisSet()[0].validator,
+            validator,
+            string.concat(
+                "invalid owner, initialValidator:",
+                vm.toString(_customChildChainManager.genesisSet()[0].validator),
+                "expect validator:",
+                vm.toString(validator)
+            )
+        );
     }
 
-    function testCannotStakeForGenesisValidatorRepeat() public {
+    function _testStakeValidators(uint256 _mintAmount, ValidatorStake[] memory _stakeInfoList) internal {
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
-        _mockToken.mint(gavin, _genesisValidators[0].stakeAmount * 2);
+        _mockToken.mint(gavin, _mintAmount);
 
         vm.startPrank(gavin);
-        _mockToken.approve(address(_stakeManager), _genesisValidators[0].stakeAmount * 2);
-        _stakeManager.stakeFor(_genesisValidators[0]);
+        _mockToken.approve(address(_stakeManager), _mintAmount);
+        for (uint256 i = 0; i < _stakeInfoList.length; i++) {
+            _stakeManager.stakeFor(_stakeInfoList[i]);
+        }
+        vm.stopPrank();
+        assertEq(_customChildChainManager.genesisSet().length, _stakeInfoList.length);
+    }
+
+    function _testCannotStakeValidatorRepeat(ValidatorStake memory _stakeInfo) internal {
+        assertEq(_customChildChainManager.genesisSet().length, 0);
+
+        // mint
+        _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
+
+        vm.startPrank(gavin);
+        _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
+        _stakeManager.stakeFor(_stakeInfo);
 
         assertEq(_customChildChainManager.genesisSet().length, 1);
 
-        // repaet stake
+        // repeat stake
         _revertAlreadyActivateValidator();
-        _stakeManager.stakeFor(_genesisValidators[0]);
+        _stakeManager.stakeFor(_stakeInfo);
 
         vm.stopPrank();
     }
 
-    function testCannotStakeForGenesisValidatorWhenFinalizeGenesisOnly() public {
+    function _testCannotStakeValidatorWhenFinalizeGenesisOnly(ValidatorStake memory _stakeInfo) internal {
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         vm.prank(owner);
@@ -191,196 +241,290 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
         _customChildChainManager.finalizeGenesis();
 
         // mint
-        _mockToken.mint(gavin, _genesisValidators[0].stakeAmount * 2);
+        _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
         vm.startPrank(gavin);
-        _mockToken.approve(address(_stakeManager), _genesisValidators[0].stakeAmount * 2);
+        _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
         // wait for genesis
         _revertWaitForGenesis();
-        _stakeManager.stakeFor(_genesisValidators[0]);
+        _stakeManager.stakeFor(_stakeInfo);
 
         vm.stopPrank();
     }
 
-    function testCannotStakeForGenesisValidatorWhenInvalidStakeAmount() public {
+    function _testCannotStakeValidatorWhenInvalidStakeAmount(ValidatorStake memory _stakeInfo) internal {
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
-        _mockToken.mint(gavin, _genesisValidators[0].stakeAmount * 2);
+        _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
         vm.startPrank(gavin);
-        _mockToken.approve(address(_stakeManager), _genesisValidators[0].stakeAmount * 2);
+        _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
         // invalid stakeAmount
-        _genesisValidators[0].stakeAmount = minStake - 1;
+        _stakeInfo.stakeAmount = minStake - 1;
         _revertInvalidStakeAmount();
-        _stakeManager.stakeFor(_genesisValidators[0]);
+        _stakeManager.stakeFor(_stakeInfo);
 
         vm.stopPrank();
     }
 
-    function testCannotStakeForGenesisValidatorWhenInvalidCommissionRate() public {
+    function _testCannotStakeValidatorWhenInvalidCommissionRate(ValidatorStake memory _stakeInfo) internal {
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
-        _mockToken.mint(gavin, _genesisValidators[0].stakeAmount * 2);
+        _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
         vm.startPrank(gavin);
-        _mockToken.approve(address(_stakeManager), _genesisValidators[0].stakeAmount * 2);
+        _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
         // invalid commissionRate
-        _genesisValidators[0].commissionRate = 101; // 101%
+        _stakeInfo.commissionRate = 101; // 101%
         _revertInvalidCommissionRate();
-        _stakeManager.stakeFor(_genesisValidators[0]);
+        _stakeManager.stakeFor(_stakeInfo);
 
         vm.stopPrank();
     }
 
-    function testCannotStakeForGenesisValidatorWhenInvalidECDSAPubKey() public {
+    function _testCannotStakeValidatorWhenInvalidECDSAPubKey(ValidatorStake memory _stakeInfo) internal {
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
-        _mockToken.mint(gavin, _genesisValidators[0].stakeAmount * 2);
+        _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
         vm.startPrank(gavin);
-        _mockToken.approve(address(_stakeManager), _genesisValidators[0].stakeAmount * 2);
+        _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
         // invalid ecdsa pubkey
-        _genesisValidators[0].pubKey = emptyBytes; // empty bytes
+        _stakeInfo.pubKey = emptyBytes; // empty bytes
         _revertInvalidECDSAPubkey();
-        _stakeManager.stakeFor(_genesisValidators[0]);
+        _stakeManager.stakeFor(_stakeInfo);
 
         vm.stopPrank();
     }
 
-    function testCannotStakeForGenesisValidatorWhenInvalidBLSPubKey() public {
+    function _testCannotStakeValidatorWhenInvalidBLSPubKey(ValidatorStake memory _stakeInfo) internal {
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
-        _mockToken.mint(gavin, _genesisValidators[0].stakeAmount * 2);
+        _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
         vm.startPrank(gavin);
-        _mockToken.approve(address(_stakeManager), _genesisValidators[0].stakeAmount * 2);
+        _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
         // invalid bls pubkey
-        _genesisValidators[0].blsKey = emptyBytes; // empty bytes
+        _stakeInfo.blsKey = emptyBytes; // empty bytes
         _revertInvalidBLSPubkey();
-        _stakeManager.stakeFor(_genesisValidators[0]);
+        _stakeManager.stakeFor(_stakeInfo);
 
         vm.stopPrank();
     }
 
-    function testCannotStakeForGenesisValidatorWhenInvalidStakeManager() public {
+    function _testCannotStakeValidatorWhenInvalidStakeManager(ValidatorStake memory _stakeInfo) internal {
         StakeManager stakeManager = new StakeManager();
         stakeManager.initialize(address(_registryManager), minStake, minDelegate);
 
         // mint
-        _mockToken.mint(gavin, _genesisValidators[0].stakeAmount * 2);
+        _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
         vm.startPrank(gavin);
-        _mockToken.approve(address(stakeManager), _genesisValidators[0].stakeAmount * 2);
+        _mockToken.approve(address(stakeManager), _stakeInfo.stakeAmount * 2);
 
         // invalid bls stakeManager
         _revertInvalidContractForRegistryManagerChildData();
-        stakeManager.stakeFor(_genesisValidators[0]);
+        stakeManager.stakeFor(_stakeInfo);
 
         vm.stopPrank();
     }
 
-    function testCannotStakeForGenesisValidatorWhenExceedsAllowance() public {
+    function _testCannotStakeValidatorWhenExceedsAllowance(ValidatorStake memory _stakeInfo) internal {
         vm.startPrank(gavin);
 
         // exceeds allowance
         vm.expectRevert(abi.encodePacked("transfer amount exceeds allowance"));
-        _stakeManager.stakeFor(_genesisValidators[0]);
+        _stakeManager.stakeFor(_stakeInfo);
 
         vm.stopPrank();
     }
 
-    function testCannotStakeForGenesisValidatorWhenMockInvalidStakeManagerCall() public {
+    function _testCannotStakeValidatorWhenMockInvalidStakeManagerCall(ValidatorStake memory _stakeInfo) internal {
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
-        _mockToken.mint(gavin, _genesisValidators[0].stakeAmount * 2);
+        _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
         vm.startPrank(gavin);
-        _mockToken.approve(address(_stakeManager), _genesisValidators[0].stakeAmount * 2);
+        _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
-        address validatorAddr = address(uint160(uint256(keccak256(_genesisValidators[0].pubKey))));
+        address validatorAddr = address(uint160(uint256(keccak256(_stakeInfo.pubKey))));
         vm.mockCallRevert(
             address(_customChildChainManager),
             abi.encodeWithSelector(
                 bytes4(keccak256("onStake(address,address,uint256,uint256,bytes,bytes)")),
                 validatorAddr,
-                _genesisValidators[0].owner,
-                _genesisValidators[0].stakeAmount,
-                _genesisValidators[0].commissionRate,
-                _genesisValidators[0].pubKey,
-                _genesisValidators[0].blsKey
+                _stakeInfo.owner,
+                _stakeInfo.stakeAmount,
+                _stakeInfo.commissionRate,
+                _stakeInfo.pubKey,
+                _stakeInfo.blsKey
             ),
             abi.encodePacked("ChildChainManager: ONLY_STAKE_MANAGER")
         );
         _revertStakeManagerOnly();
-        _stakeManager.stakeFor(_genesisValidators[0]);
+        _stakeManager.stakeFor(_stakeInfo);
 
         vm.stopPrank();
     }
 
-    function testStakeForGenesisValidatorExpectCallCustomChildChainManager() public {
+    function _testStakeValidatorExpectCallCustomChildChainManager(ValidatorStake memory _stakeInfo) internal {
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
-        _mockToken.mint(gavin, _genesisValidators[0].stakeAmount * 2);
+        _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
         vm.startPrank(gavin);
-        _mockToken.approve(address(_stakeManager), _genesisValidators[0].stakeAmount * 2);
+        _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
-        address validatorAddr = address(uint160(uint256(keccak256(_genesisValidators[0].pubKey))));
+        address validatorAddr = address(uint160(uint256(keccak256(_stakeInfo.pubKey))));
         vm.expectCall(
             address(_customChildChainManager),
             abi.encodeWithSelector(
                 bytes4(keccak256("onStake(address,address,uint256,uint256,bytes,bytes)")),
                 validatorAddr,
-                _genesisValidators[0].owner,
-                _genesisValidators[0].stakeAmount,
-                _genesisValidators[0].commissionRate,
-                _genesisValidators[0].pubKey,
-                _genesisValidators[0].blsKey
+                _stakeInfo.owner,
+                _stakeInfo.stakeAmount,
+                _stakeInfo.commissionRate,
+                _stakeInfo.pubKey,
+                _stakeInfo.blsKey
             )
         );
-        _stakeManager.stakeFor(_genesisValidators[0]);
+        _stakeManager.stakeFor(_stakeInfo);
 
         vm.stopPrank();
-        assertEq(_customChildChainManager.genesisSet().length, _genesisValidators.length);
     }
 
-    // function testStakeForGenesisValidatorExpectCallCustomChildChainManager() public {
-    //     assertEq(_customChildChainManager.genesisSet().length, 0);
+    function _testStakeValidatorExpectEmit(ValidatorStake memory _stakeInfo) internal {
+        // mint
+        _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
-    //     // mint
-    //     _mockToken.mint(gavin, _genesisValidators[0].stakeAmount * 2);
+        vm.startPrank(gavin);
+        _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
-    //     vm.startPrank(gavin);
-    //     _mockToken.approve(address(_stakeManager), _genesisValidators[0].stakeAmount * 2);
+        address validatorAddr = address(uint160(uint256(keccak256(_stakeInfo.pubKey))));
 
-    //     address validatorAddr = address(uint160(uint256(keccak256(_genesisValidators[0].pubKey))));
-    //     // vm.expectCall(
-    //     //     address(_customChildChainManager),
-    //     //     abi.encodeWithSelector(
-    //     //         bytes4(keccak256("onStake(address,address,uint256,uint256,bytes,bytes)")),
-    //     //         validatorAddr,
-    //     //         _genesisValidators[0].owner,
-    //     //         _genesisValidators[0].stakeAmount,
-    //     //         _genesisValidators[0].commissionRate,
-    //     //         _genesisValidators[0].pubKey,
-    //     //         _genesisValidators[0].blsKey
-    //     //     )
-    //     // );
+        _expectValidatorRegistered(validatorAddr, _stakeInfo.owner, _stakeInfo.pubKey, _stakeInfo.blsKey);
+        _expectStakeAdded(validatorAddr, _stakeInfo.stakeAmount);
+        _stakeManager.stakeFor(_stakeInfo);
 
-    //     _stakeManager.stakeFor(_genesisValidators[0]);
+        vm.stopPrank();
+    }
 
-    //     vm.stopPrank();
-    //     assertEq(_customChildChainManager.genesisSet().length, _genesisValidators.length);
-    // }
+    // for stake genesis validators
+
+    function testStakeForGenesisValidator() public {
+        _testStakeValidator(_totalGenesisValidatorStakeAmount, _genesisValidators[0]);
+    }
+
+    function testStakeForGenesisValidators() public {
+        _testStakeValidators(_totalGenesisValidatorStakeAmount, _genesisValidators);
+    }
+
+    function testCannotStakeForGenesisValidatorRepeat() public {
+        _testCannotStakeValidatorRepeat(_genesisValidators[0]);
+    }
+
+    function testCannotStakeForGenesisValidatorWhenFinalizeGenesisOnly() public {
+        _testCannotStakeValidatorWhenFinalizeGenesisOnly(_genesisValidators[0]);
+    }
+
+    function testCannotStakeForGenesisValidatorWhenInvalidStakeAmount() public {
+        _testCannotStakeValidatorWhenInvalidStakeAmount(_genesisValidators[0]);
+    }
+
+    function testCannotStakeForGenesisValidatorWhenInvalidCommissionRate() public {
+        _testCannotStakeValidatorWhenInvalidCommissionRate(_genesisValidators[0]);
+    }
+
+    function testCannotStakeForGenesisValidatorWhenInvalidECDSAPubKey() public {
+        _testCannotStakeValidatorWhenInvalidECDSAPubKey(_genesisValidators[0]);
+    }
+
+    function testCannotStakeForGenesisValidatorWhenInvalidBLSPubKey() public {
+        _testCannotStakeValidatorWhenInvalidBLSPubKey(_genesisValidators[0]);
+    }
+
+    function testCannotStakeForGenesisValidatorWhenInvalidStakeManager() public {
+        _testCannotStakeValidatorWhenInvalidStakeManager(_genesisValidators[0]);
+    }
+
+    function testCannotStakeForGenesisValidatorWhenExceedsAllowance() public {
+        _testCannotStakeValidatorWhenExceedsAllowance(_genesisValidators[0]);
+    }
+
+    function testCannotStakeForGenesisValidatorWhenMockInvalidStakeManagerCall() public {
+        _testCannotStakeValidatorWhenMockInvalidStakeManagerCall(_genesisValidators[0]);
+    }
+
+    function testStakeForGenesisValidatorExpectCallCustomChildChainManager() public {
+        _testStakeValidatorExpectCallCustomChildChainManager(_genesisValidators[0]);
+    }
+
+    function testStakeForGenesisValidatorExpectEmit() public {
+        _testStakeValidatorExpectEmit(_genesisValidators[0]);
+    }
+
+    // for stake validators
+
+    function testStakeForValidator() public {
+        _testStakeValidator(_totalStakeValidatorStakeAmount, _stakeValidators[0]);
+    }
+
+    function testStakeForValidators() public {
+        _testStakeValidators(_totalStakeValidatorStakeAmount, _stakeValidators);
+    }
+
+    function testCannotStakeForValidatorRepeat() public {
+        _testCannotStakeValidatorRepeat(_stakeValidators[0]);
+    }
+
+    function testCannotStakeForValidatorWhenFinalizeGenesisOnly() public {
+        _testCannotStakeValidatorWhenFinalizeGenesisOnly(_stakeValidators[0]);
+    }
+
+    function testCannotStakeForValidatorWhenInvalidStakeAmount() public {
+        _testCannotStakeValidatorWhenInvalidStakeAmount(_stakeValidators[0]);
+    }
+
+    function testCannotStakeForValidatorWhenInvalidCommissionRate() public {
+        _testCannotStakeValidatorWhenInvalidCommissionRate(_stakeValidators[0]);
+    }
+
+    function testCannotStakeForValidatorWhenInvalidECDSAPubKey() public {
+        _testCannotStakeValidatorWhenInvalidECDSAPubKey(_stakeValidators[0]);
+    }
+
+    function testCannotStakeForValidatorWhenInvalidBLSPubKey() public {
+        _testCannotStakeValidatorWhenInvalidBLSPubKey(_stakeValidators[0]);
+    }
+
+    function testCannotStakeForValidatorWhenInvalidStakeManager() public {
+        _testCannotStakeValidatorWhenInvalidStakeManager(_stakeValidators[0]);
+    }
+
+    function testCannotStakeForValidatorWhenExceedsAllowance() public {
+        _testCannotStakeValidatorWhenExceedsAllowance(_stakeValidators[0]);
+    }
+
+    function testCannotStakeForValidatorWhenMockInvalidStakeManagerCall() public {
+        _testCannotStakeValidatorWhenMockInvalidStakeManagerCall(_stakeValidators[0]);
+    }
+
+    function testStakeForValidatorExpectCallCustomChildChainManager() public {
+        _testStakeValidatorExpectCallCustomChildChainManager(_stakeValidators[0]);
+    }
+
+    function testStakeForValidatorExpectEmit() public {
+        _testStakeValidatorExpectEmit(_stakeValidators[0]);
+    }
 }

@@ -214,12 +214,11 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
     function _register(address _validator, address owner, bytes memory pubKey, bytes memory blsKey) internal {
         Validator storage validator = validators[_validator];
         if (validator.isActive) revert Unauthorized("VALIDATOR ALREADY ACTIVATED");
-        // _verifyValidatorRegistration(msg.sender, signature, pubkey);
         validator.owner = owner;
         validator.pubKey = pubKey;
         validator.blsKey = blsKey;
         validator.isActive = true;
-        emit ValidatorRegistered(msg.sender, owner, pubKey, blsKey);
+        emit ValidatorRegistered(_validator, owner, pubKey, blsKey);
     }
 
     // slither-disable-next-line unused-state,naming-convention
