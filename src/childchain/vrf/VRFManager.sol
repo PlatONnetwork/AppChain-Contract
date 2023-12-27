@@ -1,7 +1,7 @@
 pragma solidity ^0.8.20;
 
-import "../../interfaces/childchain/vrf/IVRFHandler.sol";
+import "../../interfaces/childchain/vrf/IVRFManager.sol";
 
-contract VRFHandler is IVRFHandler {
+contract VRFManager is IVRFManager {
     function pushNonceAndProof(bytes calldata nonceAndProof) external {}
 }

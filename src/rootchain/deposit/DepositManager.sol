@@ -36,7 +36,9 @@ contract DepositManager is Context, IDepositManager, Initializable {
         require(sender == _childDepositHandler, "DepositManager: ONLY_CHILD_DEPOSIT_HANDLER");
 
         if (bytes32(data[:32]) == WITHDRAW_SIG) {
-            _withdraw(data[32:]);
+            (, address withdrawer, address recipient, uint256 amount) =
+                abi.decode(data, (bytes32, address, address, uint256));
+            _withdraw(withdrawer, recipient, amount);
         } else {
             revert("DepositManager: INVALID_METHOD_SIGNATURE");
         }
@@ -58,9 +60,7 @@ contract DepositManager is Context, IDepositManager, Initializable {
         emit TokenDeposit(token, recipient, _msgSender(), amount);
     }
 
-    function _withdraw(bytes calldata data) private {
-        (address withdrawer, address recipient, uint256 amount) = abi.decode(data, (address, address, uint256));
-
+    function _withdraw(address withdrawer, address recipient, uint256 amount) private {
         uint256 id = registryManager.idFor(address(this));
         address token = registryManager.tokenOf(id);
         IERC20(token).safeTransfer(recipient, amount);

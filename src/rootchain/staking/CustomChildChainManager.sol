@@ -41,18 +41,18 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
         address newStakeManager,
         address newStateSender,
         address newToken,
-        address newChildStakeHandle,
+        address newChildStakeHandler,
         address newExitHelper
     ) public initializer {
         require(
             newOwner != address(0) && newStakeManager != address(0) && newStateSender != address(0)
-                && newToken != address(0) && newChildStakeHandle != address(0) && newExitHelper != address(0),
+                && newToken != address(0) && newChildStakeHandler != address(0) && newExitHelper != address(0),
             "CustomChildChainManager: INVALID_INITIALIZE_INPUT"
         );
         __ChildChainManager_init(newStakeManager);
         _stateSender = IStateSender(newStateSender);
         _token = IERC20(newToken);
-        _childStakeHandler = newChildStakeHandle;
+        _childStakeHandler = newChildStakeHandler;
         _exitHelper = newExitHelper;
         _transferOwnership(newOwner);
     }
@@ -91,14 +91,15 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
         require(sender == _childStakeHandler, "CustomChildChainManager: ONLY_CHILD_STAKE_HANDLER");
 
         if (bytes32(data[:32]) == _UNSTAKE_SIG) {
-            (address validator, uint256 amount) = abi.decode(data[32:], (address, uint256));
+            (, address validator, uint256 amount) = abi.decode(data, (bytes32, address, uint256));
             _unstake(validator, amount);
         } else if (bytes32(data[:32]) == _SLASH_SIG) {
-            (address[] memory validatorsToSlash, uint256 slashingPercentage, uint256 slashIncentivePercentage) =
-                abi.decode(data[32:], (address[], uint256, uint256));
+            (, address[] memory validatorsToSlash, uint256 slashingPercentage, uint256 slashIncentivePercentage) =
+                abi.decode(data, (bytes32, address[], uint256, uint256));
             _slash(id, validatorsToSlash, slashingPercentage, slashIncentivePercentage);
         } else if (bytes32(data[:32]) == _UNDELEGATE_SIG) {
-            (address validator, address delegator, uint256 amount) = abi.decode(data[32:], (address, address, uint256));
+            (, address validator, address delegator, uint256 amount) =
+                abi.decode(data, (bytes32, address, address, uint256));
             _undelegation(validator, delegator, amount);
         } else {
             revert("CustomChildChainManager: INVALID_METHOD_SIGNATURE");

@@ -37,17 +37,17 @@ contract WithdrawHandler is Context, IWithdrawHandler, Initializable {
         require(sender == _childWithdrawManager, "WithdrawHandler: ONLY_CHILD_WITHDRAW_MANAGER");
 
         if (bytes32(data[:32]) == DEPOSIT_SIG) {
-            _deposit(data[32:]);
+            (, address depositor, address recipient, uint256 amount) =
+                abi.decode(data, (bytes32, address, address, uint256));
+            _deposit(depositor, recipient, amount);
         } else {
             revert("WithdrawHandler: INVALID_METHOD_SIGNATURE");
         }
     }
 
-    function _deposit(bytes calldata data) private {
+    function _deposit(address depositor, address recipient, uint256 amount) private {
         uint256 id = registryManager.idFor(address(this));
         address token = registryManager.tokenOf(id);
-
-        (address depositor, address recipient, uint256 amount) = abi.decode(data, (address, address, uint256));
 
         require(IChildToken(token).mint(recipient, amount), "WithdrawHandler: MINT_FAILED");
 

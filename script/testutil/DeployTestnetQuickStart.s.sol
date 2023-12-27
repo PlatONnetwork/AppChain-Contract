@@ -104,6 +104,10 @@ contract DeployTestnetQuickStartScript is Script {
         // write to result file
         vm.writeLine(
             vm.envString("QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE"),
+            string(abi.encodePacked("RegistryFactory=", vm.toString(address(_registryFactory))))
+        );
+        vm.writeLine(
+            vm.envString("QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE"),
             string(abi.encodePacked("ChildchainId=", vm.toString(childchainId)))
         );
         vm.writeLine(
