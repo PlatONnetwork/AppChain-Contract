@@ -13,7 +13,7 @@ struct Validator {
 interface ICustomChildChainManager {
     event ValidatorRegistered(address indexed validator, address owner, bytes pubKey, bytes blsKey);
     event ValidatorDeactivated(address indexed validator);
-    event GenesisFinalized(uint256 amountValidators);
+    event GenesisFinalized(uint256 validatorsCount);
     event StakingEnabled();
 
     error Unauthorized(string message);
