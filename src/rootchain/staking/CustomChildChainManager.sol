@@ -83,9 +83,6 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
         _token.safeTransfer(to, balance);
     }
 
-    /**
-     * @inheritdoc ICustomChildChainManager
-     */
     function onL2StateReceive(uint256 id, address sender, bytes calldata data) external {
         require(msg.sender == _exitHelper, "CustomChildChainManager: ONLY_EXIT_HELPER");
         require(sender == _childStakeHandler, "CustomChildChainManager: ONLY_CHILD_STAKE_HANDLER");
