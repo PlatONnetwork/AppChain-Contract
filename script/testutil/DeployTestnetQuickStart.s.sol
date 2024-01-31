@@ -50,6 +50,7 @@ contract DeployTestnetQuickStartScript is Script {
         address childStakeHandler = vm.envAddress("CHILD_STAKE_HANDLER");
         address childDepositHandler = vm.envAddress("CHILD_DEPOSIT_HANDLER");
         address childWithdrawManager = vm.envAddress("CHILD_WITHDRAW_MANAGER");
+        address issuanceToken = vm.envOr("ISSUANCE_TOKEN", address(0));
         RegistryFactory.IssuanceOption issuanceOption =
             RegistryFactory.IssuanceOption(uint8(vm.envUint("ISSUANCE_OPTION")));
 
@@ -61,8 +62,12 @@ contract DeployTestnetQuickStartScript is Script {
         //     new TestnetToken{salt:  keccak256(abi.encodePacked(childchainId))}("Testnet xUSD", "APPUSD");
 
         // deploy token
-        TestnetToken token = new TestnetToken("Testnet xUSD", "APPUSD");
-
+        TestnetToken token = TestnetToken(issuanceToken);
+        if (issuanceToken == address(0)) {
+            token = new TestnetToken("Testnet xUSD", "APPUSD");
+            console.log("new workder");
+        }
+        console.log("issuance Token:", issuanceToken, address(0));
         console.log("RUN: Token address:", address(token));
 
         RegistryFactory.CreateOption memory option = RegistryFactory.CreateOption(
