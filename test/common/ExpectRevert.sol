@@ -16,6 +16,7 @@ contract ExpectRevert is Test {
         vm.expectRevert(abi.encodePacked("Initializable: contract is initializing"));
     }
 
+    // for OwnableUpgradeable
     function _revertIsNotOwner() internal {
         vm.expectRevert(abi.encodePacked("Ownable: caller is not the owner"));
     }
