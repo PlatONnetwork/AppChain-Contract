@@ -2,6 +2,7 @@ pragma solidity ^0.8.20;
 
 import "forge-std/Test.sol";
 import "forge-std/console.sol";
+import "../../../src/common/LogicProxy.sol";
 import "../../../src/rootchain/registry/RegistryFactory.sol";
 import "../../../src/rootchain/ExitHelper.sol";
 import "../../../src/rootchain/staking/CustomChildChainManager.sol";
@@ -15,13 +16,16 @@ contract RegistryTest is Constant, Test {
     RegistryManager internal _registryManager;
 
     function setUp() public {
-        _registryManager = new RegistryManager();
+        vm.startPrank(admin);
+        RegistryManager _registryManagerImpl = new RegistryManager();
+        LogicProxy _registryManagerProxy = new LogicProxy(address(_registryManagerImpl));
+        _registryManager = RegistryManager(address(_registryManagerProxy));
         ExitHelper _exitHelper = new ExitHelper();
         CustomChildChainManager _customChildChainManager = new CustomChildChainManager();
         StakeManager _stakeManager = new StakeManager();
         DepositManager _depositManager = new DepositManager();
         WithdrawHandler _withdrawHandler = new WithdrawHandler();
-
+        vm.stopPrank();
         // build RegistryFactory.InitializeParams
 
         RegistryFactory.InitializeParams memory initParams = RegistryFactory.InitializeParams(

@@ -29,7 +29,7 @@ This project was built using [Foundry](https://book.getfoundry.sh/). Refer to in
 
 ## Testing
 
-Run `runUnitTest.sh` to run test using installed forge cli.
+Run `run_test.sh` to run test using installed forge cli.
 
 
 ## Deployment

@@ -20,6 +20,10 @@ contract WithdrawHandler is Context, IWithdrawHandler, Initializable {
     address private _childWithdrawManager; // WithdrawManager address on ChildChain
     address private _exitHelper;
 
+    constructor() {
+        _disableInitializers(); // To prevent the implementation contract from being used.
+    }
+
     function initialize(
         address newRegistryManager,
         address newStateSender,

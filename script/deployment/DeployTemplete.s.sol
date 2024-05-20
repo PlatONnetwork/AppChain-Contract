@@ -1,6 +1,7 @@
 pragma solidity ^0.8.20;
 
 import "forge-std/Script.sol";
+import "../../src/common/LogicProxy.sol";
 import "../../src/rootchain/registry/RegistryFactory.sol";
 import "../../src/rootchain/registry/RegistryManager.sol";
 import "../../src/rootchain/ExitHelper.sol";
@@ -17,67 +18,20 @@ contract DeployTempleteScript is Script {
         vm.startBroadcast();
 
         RegistryManager _registryManager = new RegistryManager();
-        ExitHelper _exitHelper = new ExitHelper();
-        CustomChildChainManager _customChildChainManager = new CustomChildChainManager();
-        StakeManager _stakeManager = new StakeManager();
-        DepositManager _depositManager = new DepositManager();
-        WithdrawHandler _withdrawHandler = new WithdrawHandler();
-
-        // build RegistryFactory.InitializeParams
-
-        RegistryFactory.InitializeParams memory initParams = RegistryFactory.InitializeParams(
-            address(_registryManager),
-            address(_exitHelper),
-            address(_customChildChainManager),
-            address(_stakeManager),
-            address(_depositManager),
-            address(_withdrawHandler)
-        );
-
-        // deploy RegistryFactory
-        RegistryFactory _registryFactory = new RegistryFactory(initParams);
-
-        // initialize RegistryManager
-        _registryManager.initialize(msg.sender, address(_registryFactory));
+        LogicProxy _registryManagerProxy = new LogicProxy(address(_registryManager));
 
         vm.stopBroadcast();
 
-        console.log("RegistryFactory address:", address(_registryFactory));
-        console.log("RegistryManager address:", address(_registryManager));
-        console.log("ExitHelper address:", address(_exitHelper));
-        console.log("CustomChildChainManager address:", address(_customChildChainManager));
-        console.log("StakeManager address:", address(_stakeManager));
-        console.log("DepositManager address:", address(_depositManager));
-        console.log("WithdrawHandler address:", address(_withdrawHandler));
+        console.log("RegistryManager implementation address:", address(_registryManager));
+        console.log("RegistryManager proxy address:", address(_registryManagerProxy));
 
-        // write to result file
         vm.writeLine(
             vm.envString("DEPLOY_TEMPLETE_RESULT_FILE"),
-            string(abi.encodePacked("RegistryFactory=", vm.toString(address(_registryFactory))))
+            string(abi.encodePacked("RegistryManagerImplementation=", vm.toString(address(_registryManager))))
         );
         vm.writeLine(
             vm.envString("DEPLOY_TEMPLETE_RESULT_FILE"),
-            string(abi.encodePacked("RegistryManager=", vm.toString(address(_registryManager))))
-        );
-        vm.writeLine(
-            vm.envString("DEPLOY_TEMPLETE_RESULT_FILE"),
-            string(abi.encodePacked("ExitHelper=", vm.toString(address(_exitHelper))))
-        );
-        vm.writeLine(
-            vm.envString("DEPLOY_TEMPLETE_RESULT_FILE"),
-            string(abi.encodePacked("CustomChildChainManager=", vm.toString(address(_customChildChainManager))))
-        );
-        vm.writeLine(
-            vm.envString("DEPLOY_TEMPLETE_RESULT_FILE"),
-            string(abi.encodePacked("StakeManager=", vm.toString(address(_stakeManager))))
-        );
-        vm.writeLine(
-            vm.envString("DEPLOY_TEMPLETE_RESULT_FILE"),
-            string(abi.encodePacked("DepositManager=", vm.toString(address(_depositManager))))
-        );
-        vm.writeLine(
-            vm.envString("DEPLOY_TEMPLETE_RESULT_FILE"),
-            string(abi.encodePacked("WithdrawHandler=", vm.toString(address(_withdrawHandler))))
+            string(abi.encodePacked("RegistryManagerProxy=", vm.toString(address(_registryManagerProxy))))
         );
     }
 }

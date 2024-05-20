@@ -2,13 +2,11 @@
 
 ## QuickStart
 
-1. Modify the '.env.testnet_quickstart_config' file in the project root directory to '.env'. 
+1. Modify each value in the `./config/deploy_templete` file.
 
-2. Modify the values of each item in the '.env' file.
+2. Modify the `./config/testnetQuickStartGenesisValidatorKeys.json` file in the project root directory to 'xxx.json' (any name you want!!) and Modify the values of each item in the 'xxx.json' file.
 
-3. Modify the 'testnetQuickStartGenesisValidatorKeys.json.bak' file in the project root directory to 'xxx.json' (any name you want!!) and Modify the values of each item in the 'xxx.json' file.
-
-4. Execute script：
+3. Execute script：
 
 
 
@@ -37,7 +35,7 @@
 |CHILD_DEPOSIT_HANDLER|depositHandler address of childchain|0x...|
 |CHILD_WITHDRAW_MANAGER|withdrawManager address of childchain|0x...|
 |ISSUANCE_OPTION|issuance option for childchain token|0: none; 1: only L1; 2: only L2; 3: both|
-|GENESIS_VALIDATORS_KEY_JSON_FILE|JSON file for the key of Genesis validator for childchain (NOTE: for checkpoint manager and stake manager)|eg: "/testnetQuickStartGenesisValidatorKeys.json"|
+|GENESIS_VALIDATORS_KEY_JSON_FILE|JSON file for the key of Genesis validator for childchain (NOTE: for checkpoint manager and stake manager)|eg: "/config/testnetQuickStartGenesisValidatorKeys.json"|
 |STAKE_OWNER|the owner of genesis validator|0x...|
 |STAKE_AMOUNT|the stake amount of genesis validator|1000000000|
 |COMMISSION_RATE|The commission percentage that the validator can extract from the stake rewards (value range: 0~100)|eg: 10 mean 10%|

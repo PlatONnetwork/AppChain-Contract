@@ -36,6 +36,10 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
         _;
     }
 
+    constructor() {
+        _disableInitializers(); // To prevent the implementation contract from being used.
+    }
+
     function initialize(
         address newOwner,
         address newStakeManager,
