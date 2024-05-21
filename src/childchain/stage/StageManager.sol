@@ -19,6 +19,7 @@ contract StageManager is IStageManager {
     /// @param start represents the starting query ID. When a value of 0 is passed, it defaults to starting from the first Id
     /// @param size page size
     /// @return uint256 of next start
+    /// @return uint256 array for period ids
     /// @return PeriodEdge array for query
     function getPeriodEdges(uint8 periodType, uint256 start, uint256 size)
         external
