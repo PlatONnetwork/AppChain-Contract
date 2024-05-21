@@ -23,9 +23,9 @@ contract StageManager is IStageManager {
     function getPeriodEdges(uint8 periodType, uint256 start, uint256 size)
         external
         view
-        returns (uint256, PeriodEdge[] memory)
+        returns (uint256, uint256[] memory, PeriodEdge[] memory)
     {
-        return (0, new PeriodEdge[](0));
+        return (0, new uint256[](0), new PeriodEdge[](0));
     }
 
     /// @notice Query the period number where the block height is located

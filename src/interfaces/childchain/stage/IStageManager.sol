@@ -23,7 +23,7 @@ interface IStageManager {
     function getPeriodEdges(uint8 periodType, uint256 start, uint256 size)
         external
         view
-        returns (uint256, PeriodEdge[] memory);
+        returns (uint256, uint256[] memory, PeriodEdge[] memory);
 
     /// @notice Query the period number where the block height is located
     /// @dev For the convenience of expanding the expansion of serial number with multiple period properties
