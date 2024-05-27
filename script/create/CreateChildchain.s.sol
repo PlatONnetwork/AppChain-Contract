@@ -47,6 +47,7 @@ contract CreateChildchainScript is Script {
         address childStakeHandler = vm.envAddress("CHILD_STAKE_HANDLER");
         address childDepositHandler = vm.envAddress("CHILD_DEPOSIT_HANDLER");
         address childWithdrawManager = vm.envAddress("CHILD_WITHDRAW_MANAGER");
+        address governanceManager = vm.envAddress("CHILD_GOVERNANCE_MANAGER");
         RegistryFactory.IssuanceOption issuanceOption =
             RegistryFactory.IssuanceOption(uint8(vm.envUint("ISSUANCE_OPTION")));
 
@@ -60,6 +61,7 @@ contract CreateChildchainScript is Script {
             childStakeHandler,
             childDepositHandler,
             childWithdrawManager,
+            governanceManager,
             issuanceOption
         );
 
@@ -74,7 +76,8 @@ contract CreateChildchainScript is Script {
             address childChainManager,
             address stakeManager,
             address depositManager,
-            address withdrawHandler
+            address withdrawHandler,
+            address governanceHandler
         ) = _registryFactory.createChildchain(childchainId, option, _genesisValidators);
 
         // _registryFactory.createChildchain(option);
@@ -88,6 +91,7 @@ contract CreateChildchainScript is Script {
         console.log("RUN: StakeManager address:", stakeManager);
         console.log("RUN: DepositManager address:", depositManager);
         console.log("RUN: WithdrawHandler address:", withdrawHandler);
+        console.log("RUN: GovernanceHandler address:", governanceHandler);
 
         // write to result file
         vm.writeLine(
@@ -121,6 +125,10 @@ contract CreateChildchainScript is Script {
         vm.writeLine(
             vm.envString("CREATE_CHILDCHAIN_RESULT_FILE"),
             string(abi.encodePacked("WithdrawHandler=", vm.toString(withdrawHandler)))
+        );
+        vm.writeLine(
+            vm.envString("CREATE_CHILDCHAIN_RESULT_FILE"),
+            string(abi.encodePacked("GovernanceHandler=", vm.toString(governanceHandler)))
         );
     }
 }

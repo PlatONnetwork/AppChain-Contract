@@ -10,6 +10,7 @@ struct RegistryInit {
     address stakeManager;
     address depositManager;
     address withdrawHandler;
+    address governanceHandler;
 }
 
 interface IRegistryManager {

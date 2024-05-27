@@ -69,6 +69,10 @@ contract RegistryManager is Initializable, OwnableUpgradeable, IRegistryManager,
         return _withdrawHandlerOf(id);
     }
 
+    function getGovernanceManager(uint256 id) external view returns (address) {
+        return _governanceManagerOf(id);
+    }
+
     function idFor(address _contract) external view override returns (uint256 id) {
         return _idFor(_contract);
     }
