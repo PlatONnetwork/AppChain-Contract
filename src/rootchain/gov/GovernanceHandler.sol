@@ -11,11 +11,10 @@ import "../../interfaces/common/IStateSender.sol";
 
 contract GovernanceHandler is Context, Initializable {
 
-    address private _childGovernanceManager; // DepositHandler address on ChildChain
+    address private _childGovernanceManager; // GovernanceHandler address on ChildChain
     address private _exitHelper;
 
     event ProposalExecuted(
-        uint256 proposalId,
         address[] targets,
         uint256[] values,
         bytes[] calldatas,
@@ -35,18 +34,17 @@ contract GovernanceHandler is Context, Initializable {
     }
 
     function onL2StateReceive(uint256, /*id*/ address sender, bytes calldata data) external {
-        require(msg.sender == _exitHelper, "DepositManager: ONLY_EXIT_HELPER");
-        require(sender == _childGovernanceManager, "DepositManager: ONLY_CHILD_GOVERNANCE_HANDLER");
+        require(msg.sender == _exitHelper, "GovernanceHandler: ONLY_EXIT_HELPER");
+        require(sender == _childGovernanceManager, "GovernanceHandler: ONLY_CHILD_GOVERNANCE_HANDLER");
 
-        (uint256 proposalId, address[] memory targets, uint256[] memory values, bytes[] memory calldatas, bytes32 description) =
-            abi.decode(data, (uint256, address[], uint256[], bytes[], bytes32));
-        emit ProposalExecuted(proposalId, targets, values, calldatas, description);
-        _execute(proposalId, targets, values, calldatas, description);
+        (address[] memory targets, uint256[] memory values, bytes[] memory calldatas, bytes32 description) =
+            abi.decode(data, (address[], uint256[], bytes[], bytes32));
+        emit ProposalExecuted(targets, values, calldatas, description);
+        _execute(targets, values, calldatas, description);
 
     }
     
     function _execute(
-        uint256, /* proposalId */
         address[] memory targets,
         uint256[] memory values,
         bytes[] memory calldatas,
