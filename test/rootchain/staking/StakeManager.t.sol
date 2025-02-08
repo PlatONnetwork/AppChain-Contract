@@ -8,6 +8,7 @@ import "../../common/MockRegistryFactory.sol";
 import "../../common/Types.sol";
 import "../../common/ExpectEvent.sol";
 import "../../common/ExpectRevert.sol";
+import "../../../src/common/LogicProxy.sol";
 import "../../../src/rootchain/StateSender.sol";
 import "../../../src/rootchain/registry/RegistryManager.sol";
 import "../../../src/rootchain/staking/CustomChildChainManager.sol";
@@ -41,15 +42,27 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
         MockRegistryFactory _mockRegistryFactory = new MockRegistryFactory();
 
         // deploy and intialize registryManager
-        _registryManager = new RegistryManager();
+        RegistryManager _registryManagerLogic = new RegistryManager();
+        LogicProxy _registryManagerProxy = new LogicProxy(address(_registryManagerLogic));
+        _registryManager = RegistryManager(payable(address(_registryManagerProxy)));
+
+        vm.prank(owner);
         _registryManager.initialize(owner, address(_mockRegistryFactory));
 
         // deploy and initialize stakeManager
-        _stakeManager = new StakeManager();
+        StakeManager _stakeManagerLogic = new StakeManager();
+        LogicProxy _stakeManagerProxy = new LogicProxy(address(_stakeManagerLogic));
+        _stakeManager = StakeManager(payable(address(_stakeManagerProxy)));
+
+        vm.prank(owner);
         _stakeManager.initialize(address(_registryManager), minStake, minDelegate);
 
         // deploy and initialize customChildChainManager
-        _customChildChainManager = new CustomChildChainManager();
+        CustomChildChainManager _customChildChainManagerLogic = new CustomChildChainManager();
+        LogicProxy _customChildChainManagerProxy = new LogicProxy(address(_customChildChainManagerLogic));
+        _customChildChainManager = CustomChildChainManager(payable(address(_customChildChainManagerProxy)));
+
+        vm.prank(owner);
         _customChildChainManager.initialize(
             owner,
             address(_stakeManager),
@@ -104,13 +117,13 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
             );
 
             _totalGenesisValidatorStakeAmount += stakeAmount;
-            // console.log("owner", _genesisValidatorInfos[i].owner);
-            // console.log("stakeAmount", _genesisValidatorInfos[i].stakeAmount);
-            // console.log("commissionRate", _genesisValidatorInfos[i].commissionRate);
-            // console.log("pubKey");
-            // console.logBytes(_genesisValidatorInfos[i].pubKey);
-            // console.log("blsKey");
-            // console.logBytes(_genesisValidatorInfos[i].blsKey);
+            console.log("owner", _genesisValidatorInfos[i].owner);
+            console.log("stakeAmount", _genesisValidatorInfos[i].stakeAmount);
+            console.log("commissionRate", _genesisValidatorInfos[i].commissionRate);
+            console.log("pubKey");
+            console.logBytes(_genesisValidatorInfos[i].pubKey);
+            console.log("blsKey");
+            console.logBytes(_genesisValidatorInfos[i].blsKey);
         }
     }
 
@@ -154,15 +167,15 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
     // for internal
 
     function _testStakeValidator(uint256 _mintAmount, ValidatorStake memory _stakeInfo) internal {
+        vm.startPrank(gavin);
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
         _mockToken.mint(gavin, _mintAmount);
 
-        vm.startPrank(gavin);
         _mockToken.approve(address(_stakeManager), _mintAmount);
         _stakeManager.stakeFor(_stakeInfo);
-        vm.stopPrank();
+
         assertEq(_customChildChainManager.genesisSet().length, 1);
 
         //
@@ -199,30 +212,33 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
                 vm.toString(validator)
             )
         );
+        vm.stopPrank();
     }
 
     function _testStakeValidators(uint256 _mintAmount, ValidatorStake[] memory _stakeInfoList) internal {
+        vm.startPrank(gavin);
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
         _mockToken.mint(gavin, _mintAmount);
 
-        vm.startPrank(gavin);
         _mockToken.approve(address(_stakeManager), _mintAmount);
         for (uint256 i = 0; i < _stakeInfoList.length; i++) {
             _stakeManager.stakeFor(_stakeInfoList[i]);
         }
-        vm.stopPrank();
+
         assertEq(_customChildChainManager.genesisSet().length, _stakeInfoList.length);
+
+        vm.stopPrank();
     }
 
     function _testCannotStakeValidatorRepeat(ValidatorStake memory _stakeInfo) internal {
+        vm.startPrank(gavin);
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
         _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
-        vm.startPrank(gavin);
         _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
         _stakeManager.stakeFor(_stakeInfo);
 
@@ -236,6 +252,7 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
     }
 
     function _testCannotStakeValidatorWhenFinalizeGenesisOnly(ValidatorStake memory _stakeInfo) internal {
+        vm.prank(owner);
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         vm.prank(owner);
@@ -256,12 +273,12 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
     }
 
     function _testCannotStakeValidatorWhenInvalidStakeAmount(ValidatorStake memory _stakeInfo) internal {
+        vm.startPrank(gavin);
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
         _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
-        vm.startPrank(gavin);
         _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
         // invalid stakeAmount
@@ -273,12 +290,12 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
     }
 
     function _testCannotStakeValidatorWhenInvalidCommissionRate(ValidatorStake memory _stakeInfo) internal {
+        vm.startPrank(gavin);
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
         _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
-        vm.startPrank(gavin);
         _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
         // invalid commissionRate
@@ -290,12 +307,12 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
     }
 
     function _testCannotStakeValidatorWhenInvalidECDSAPubKey(ValidatorStake memory _stakeInfo) internal {
+        vm.startPrank(gavin);
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
         _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
-        vm.startPrank(gavin);
         _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
         // invalid ecdsa pubkey
@@ -307,12 +324,12 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
     }
 
     function _testCannotStakeValidatorWhenInvalidBLSPubKey(ValidatorStake memory _stakeInfo) internal {
+        vm.startPrank(gavin);
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
         _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
-        vm.startPrank(gavin);
         _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
         // invalid bls pubkey
@@ -324,13 +341,16 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
     }
 
     function _testCannotStakeValidatorWhenInvalidStakeManager(ValidatorStake memory _stakeInfo) internal {
-        StakeManager stakeManager = new StakeManager();
+        StakeManager _stakeManagerLogic = new StakeManager();
+        LogicProxy _stakeManagerProxy = new LogicProxy(address(_stakeManagerLogic));
+        StakeManager stakeManager = StakeManager(payable(address(_stakeManagerProxy)));
+
+        vm.startPrank(gavin);
         stakeManager.initialize(address(_registryManager), minStake, minDelegate);
 
         // mint
         _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
-        vm.startPrank(gavin);
         _mockToken.approve(address(stakeManager), _stakeInfo.stakeAmount * 2);
 
         // invalid bls stakeManager
@@ -351,12 +371,12 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
     }
 
     function _testCannotStakeValidatorWhenMockInvalidStakeManagerCall(ValidatorStake memory _stakeInfo) internal {
+        vm.startPrank(gavin);
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
         _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
-        vm.startPrank(gavin);
         _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
         address validatorAddr = address(uint160(uint256(keccak256(_stakeInfo.pubKey))));
@@ -380,12 +400,12 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
     }
 
     function _testStakeValidatorExpectCallCustomChildChainManager(ValidatorStake memory _stakeInfo) internal {
+        vm.startPrank(gavin);
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         // mint
         _mockToken.mint(gavin, _stakeInfo.stakeAmount * 2);
 
-        vm.startPrank(gavin);
         _mockToken.approve(address(_stakeManager), _stakeInfo.stakeAmount * 2);
 
         address validatorAddr = address(uint160(uint256(keccak256(_stakeInfo.pubKey))));
@@ -531,6 +551,7 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
     }
 
     function testCannotStakeForValidatorWhenNoEnableStaking() public {
+        vm.prank(owner);
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
         vm.prank(owner);
@@ -551,9 +572,9 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
     }
 
     function testStakeForValidatorForSyncState() public {
+        vm.startPrank(owner);
         assertEq(_customChildChainManager.genesisSet().length, 0);
 
-        vm.startPrank(owner);
         // stake genesis on and stake on
         _expectGenesisFinalized(0);
         _customChildChainManager.finalizeGenesis();
