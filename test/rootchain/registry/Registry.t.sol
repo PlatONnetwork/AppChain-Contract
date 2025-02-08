@@ -63,6 +63,7 @@ contract RegistryTest is Constant, Test {
             childStakeHandler,
             childDepositHandler,
             childWithdrawManager,
+            childGovernanceManager,
             issuanceOption
         );
         // _registryFactory.createChildchain(option);
@@ -74,7 +75,8 @@ contract RegistryTest is Constant, Test {
             address childChainManager,
             address stakeManager,
             address depositManager,
-            address withdrawHandler
+            address withdrawHandler,
+            address governanceHandler
         ) = _registryFactory.createChildchain(12306, option, _genesisValidators);
 
         console.log("StateSender address:", stateSender);
@@ -84,5 +86,7 @@ contract RegistryTest is Constant, Test {
         console.log("StakeManager address:", stakeManager);
         console.log("DepositManager address:", depositManager);
         console.log("WithdrawHandler address:", withdrawHandler);
+        console.log("GovernanceHandler address:", governanceHandler);
+
     }
 }

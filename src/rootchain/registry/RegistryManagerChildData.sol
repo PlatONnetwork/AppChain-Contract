@@ -15,7 +15,7 @@ abstract contract RegistryManagerChildData {
     bytes32 private constant _STAKE_MANAGER = keccak256("stakeManager");
     bytes32 private constant _DEPOSIT_MANAGER = keccak256("depositManager");
     bytes32 private constant _WITHDRAW_HANDLER = keccak256("withdrawHandler");
-
+    bytes32 private constant _GOVERNANCE_MANAGER = keccak256("governanceManager");
     event ContractAdded(bytes32 indexed key, uint256 id, address _contract);
 
     // Highest child chain id allocated thus far. Child chain id 0x00 is an invalid id.
@@ -49,6 +49,7 @@ abstract contract RegistryManagerChildData {
         _setChildChainContract(_CHILD_CHAIN_MANAGER, init.childChainId, init.childChainManager);
         _setChildChainContract(_STAKE_MANAGER, init.childChainId, init.stakeManager);
         _setChildChainContract(_DEPOSIT_MANAGER, init.childChainId, init.depositManager);
+        _setChildChainContract(_GOVERNANCE_MANAGER, init.childChainId, init.governanceHandler);
         return true;
     }
 
@@ -132,6 +133,16 @@ abstract contract RegistryManagerChildData {
     function _withdrawHandlerOf(uint256 id) internal view returns (address handler) {
         handler = _contracts[_WITHDRAW_HANDLER][id];
         require(handler != address(0), "RegistryManagerChildData: INVALID_CHILD_CHAIN_ID");
+    }
+
+    /**
+     * @notice Get the governance manager that corresponds to a child chain id.
+     * @param id Child chain id.
+     * @return manager Governance manager contract address.
+     */
+    function _governanceManagerOf(uint256 id) internal view returns (address manager) {
+        manager = _contracts[_GOVERNANCE_MANAGER][id];
+        require(manager != address(0), "RegistryManagerChildData: INVALID_CHILD_CHAIN_ID");
     }
 
     /**

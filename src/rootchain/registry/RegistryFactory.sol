@@ -20,7 +20,8 @@ contract RegistryFactory is Context {
         address childChainManager,
         address stakeManager,
         address depositManager,
-        address withdrawHandler
+        address withdrawHandler,
+        address governanceHandler
     );
 
     IRegistryManager internal _registryManager;
@@ -30,6 +31,7 @@ contract RegistryFactory is Context {
     address internal _stakeManagerTemplete;
     address internal _depositManagerTemplete;
     address internal _withdrawHandlerTemplete;
+    address internal _governanceHandlerTemplete;
 
     struct InitializeParams {
         address registryManager;
@@ -38,6 +40,7 @@ contract RegistryFactory is Context {
         address stakeManager;
         address depositManager;
         address withdrawHandler;
+        address governanceHandler;
     }
 
     struct CreateOption {
@@ -48,6 +51,7 @@ contract RegistryFactory is Context {
         address childStakeHandler;
         address childDepositHandler;
         address childWithdrawManager;
+        address childGovernanceManager;
         IssuanceOption issuanceOp;
     }
 
@@ -65,6 +69,7 @@ contract RegistryFactory is Context {
         _stakeManagerTemplete = params.stakeManager;
         _depositManagerTemplete = params.depositManager;
         _withdrawHandlerTemplete = params.withdrawHandler;
+        _governanceHandlerTemplete = params.governanceHandler;
     }
 
     // @dev
@@ -83,7 +88,8 @@ contract RegistryFactory is Context {
             address childChainManagerAddress,
             address stakeManagerAddress,
             address depositManagerAddress,
-            address withdrawHandlerAddress
+            address withdrawHandlerAddress,
+            address governanceHandlerAddress
         )
     {
         require(!(_registryManager.isChildChainId(childchainId)), "chainId already set");
@@ -98,6 +104,7 @@ contract RegistryFactory is Context {
         IBLS bls = IBLS(address(new BLS()));
         LogicProxy depositManagerProxy;
         LogicProxy withdrawHandlerProxy;
+        LogicProxy governanceHandlerProxy = new LogicProxy(_governanceHandlerTemplete);
         if (option.issuanceOp == IssuanceOption.ONLYL1) {
             depositManagerProxy = new LogicProxy(_depositManagerTemplete);
         } else {
@@ -110,6 +117,7 @@ contract RegistryFactory is Context {
         stakeManagerProxy.changeAdmin(_msgSender());
         if (address(depositManagerProxy) != address(0)) depositManagerProxy.changeAdmin(_msgSender());
         if (address(withdrawHandlerProxy) != address(0)) withdrawHandlerProxy.changeAdmin(_msgSender());
+        if (address(governanceHandlerProxy) != address(0)) governanceHandlerProxy.changeAdmin(_msgSender());
 
         // initialize proxies
         //
@@ -187,6 +195,18 @@ contract RegistryFactory is Context {
             require(success, string.concat("WithdrawHandler initialize failed,", string(returnData)));
         }
 
+        // initialize GovernanceHandlerProxy
+        if (address(governanceHandlerProxy) != address(0)) {
+            (success, returnData) = address(governanceHandlerProxy).call{gas: gasleft()}(
+                abi.encodeWithSelector(
+                    // GovernanceManager(address(governanceManagerProxy)).initialize.selector,
+                    bytes4(keccak256("initialize(address,address)")),
+                    option.childGovernanceManager,
+                    address(exitHelperProxy)
+                )
+            );
+            require(success, string.concat("GovernanceHandler initialize failed,", string(returnData)));
+        }
         require(
             _registryManager.registerChildChain(
                 RegistryInit(
@@ -198,7 +218,8 @@ contract RegistryFactory is Context {
                     address(childChainManagerProxy),
                     address(stakeManagerProxy),
                     address(depositManagerProxy),
-                    address(withdrawHandlerProxy)
+                    address(withdrawHandlerProxy),
+                    address(governanceHandlerProxy)
                 )
             ),
             "register childchain failed"
@@ -212,7 +233,8 @@ contract RegistryFactory is Context {
             address(childChainManagerProxy),
             address(stakeManagerProxy),
             address(depositManagerProxy),
-            address(withdrawHandlerProxy)
+            address(withdrawHandlerProxy),
+            address(governanceHandlerProxy)
         );
         return (
             address(stateSender),
@@ -221,7 +243,8 @@ contract RegistryFactory is Context {
             address(childChainManagerProxy),
             address(stakeManagerProxy),
             address(depositManagerProxy),
-            address(withdrawHandlerProxy)
+            address(withdrawHandlerProxy),
+            address(governanceHandlerProxy)
         );
     }
 }

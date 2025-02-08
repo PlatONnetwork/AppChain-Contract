@@ -68,6 +68,7 @@ contract Constant {
     address constant childStakeHandler = address(0x1000000000000000000000000000000000000006);
     address constant childDepositHandler = address(0x1000000000000000000000000000000000000008);
     address constant childWithdrawManager = address(0x1000000000000000000000000000000000000009);
+    address constant childGovernanceManager = address(0x100000000000000000000000000000000000000A);
 
     bytes32 constant STAKE_SIG = keccak256("STAKE");
     bytes32 constant ADDSTAKE_SIG = keccak256("ADDSTAKE");

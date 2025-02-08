@@ -51,6 +51,7 @@ contract DeployTestnetQuickStartScript is Script {
         address childDepositHandler = vm.envAddress("CHILD_DEPOSIT_HANDLER");
         address childWithdrawManager = vm.envAddress("CHILD_WITHDRAW_MANAGER");
         address issuanceToken = vm.envOr("ISSUANCE_TOKEN", address(0));
+        address governanceManager = vm.envAddress("CHILD_GOVERNANCE_MANAGER");
         RegistryFactory.IssuanceOption issuanceOption =
             RegistryFactory.IssuanceOption(uint8(vm.envUint("ISSUANCE_OPTION")));
 
@@ -78,6 +79,7 @@ contract DeployTestnetQuickStartScript is Script {
             childStakeHandler,
             childDepositHandler,
             childWithdrawManager,
+            governanceManager,
             issuanceOption
         );
 
@@ -91,11 +93,11 @@ contract DeployTestnetQuickStartScript is Script {
             address childChainManager,
             address stakeManager,
             address depositManager,
-            address withdrawHandler
+            address withdrawHandler,
+            address governanceHandler
         ) = _registryFactory.createChildchain(childchainId, option, _genesisValidators);
 
         // _registryFactory.createChildchain(option);
-
         vm.stopBroadcast();
 
         console.log("RUN: StateSender address:", stateSender);
@@ -105,6 +107,7 @@ contract DeployTestnetQuickStartScript is Script {
         console.log("RUN: StakeManager address:", stakeManager);
         console.log("RUN: DepositManager address:", depositManager);
         console.log("RUN: WithdrawHandler address:", withdrawHandler);
+        console.log("RUN: GovernanceHandler address:", governanceHandler);
 
         // write to result file
         vm.writeLine(
@@ -142,6 +145,10 @@ contract DeployTestnetQuickStartScript is Script {
         vm.writeLine(
             vm.envString("QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE"),
             string(abi.encodePacked("WithdrawHandler=", vm.toString(withdrawHandler)))
+        );
+        vm.writeLine(
+            vm.envString("QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE"),
+            string(abi.encodePacked("GovernanceHandler=", vm.toString(governanceHandler)))
         );
         vm.writeLine(
             vm.envString("QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE"),
