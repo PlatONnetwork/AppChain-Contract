@@ -9,6 +9,7 @@ import "../../../src/rootchain/staking/CustomChildChainManager.sol";
 import "../../../src/rootchain/staking/StakeManager.sol";
 import "../../../src/rootchain/deposit/DepositManager.sol";
 import "../../../src/rootchain/withdraw/WithdrawHandler.sol";
+import "../../../src/rootchain/gov/GovernanceHandler.sol";
 import "../../common/Constant.sol";
 
 contract RegistryTest is Constant, Test {
@@ -25,6 +26,8 @@ contract RegistryTest is Constant, Test {
         StakeManager _stakeManager = new StakeManager();
         DepositManager _depositManager = new DepositManager();
         WithdrawHandler _withdrawHandler = new WithdrawHandler();
+        GovernanceHandler _governanceHandler = new GovernanceHandler();
+
         vm.stopPrank();
         // build RegistryFactory.InitializeParams
 
@@ -34,7 +37,8 @@ contract RegistryTest is Constant, Test {
             address(_customChildChainManager),
             address(_stakeManager),
             address(_depositManager),
-            address(_withdrawHandler)
+            address(_withdrawHandler),
+            address(_governanceHandler)
         );
 
         // deploy RegistryFactory
@@ -87,6 +91,5 @@ contract RegistryTest is Constant, Test {
         console.log("DepositManager address:", depositManager);
         console.log("WithdrawHandler address:", withdrawHandler);
         console.log("GovernanceHandler address:", governanceHandler);
-
     }
 }

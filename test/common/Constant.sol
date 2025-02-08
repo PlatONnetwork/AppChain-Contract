@@ -40,6 +40,7 @@ contract Constant {
     address constant emptyCheckpointManagerAddress = address(0);
     address constant emptyDepositManagerAddress = address(0);
     address constant emptyWithdrawManagerAddress = address(0);
+    address constant emptyGovernanceHandlerAddress = address(0);
 
     bytes constant emptyBytes = bytes("");
     string constant emptyStr = "";

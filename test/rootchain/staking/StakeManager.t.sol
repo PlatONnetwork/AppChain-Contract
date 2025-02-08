@@ -84,7 +84,8 @@ contract StakeManagerTest is Constant, ExpectEvent, ExpectRevert {
                 address(_customChildChainManager),
                 address(_stakeManager),
                 emptyDepositManagerAddress,
-                emptyWithdrawManagerAddress
+                emptyWithdrawManagerAddress,
+                emptyGovernanceHandlerAddress
             )
         );
 
