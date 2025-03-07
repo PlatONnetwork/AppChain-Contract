@@ -16,6 +16,23 @@ DEPLOYER_PASSWORD_FILE=$2
 INITIALIZER_KEY_STORE=$3
 INITIALIZER_PASSWORD_FILE=$4
 
+
+
+export DEPLOY_TEMPLETE_RESULT_FILE=".deploy_templete_result"
+# clear old config file and result file
+rm -rf .env
+rm -rf ${DEPLOY_TEMPLETE_RESULT_FILE}
+
+
+echo "start using config file: '.env' ..."
+
+cp ./config/deploy_templete .env
+
+source .env
+
+
+
+
 export DEPLOYER=$(cast wallet address --keystore ${DEPLOYER_KEY_STORE} --password-file ${DEPLOYER_PASSWORD_FILE})
 
 if [ $? -ne 0 ]
@@ -34,18 +51,6 @@ fi
 
 
 
-
-export DEPLOY_TEMPLETE_RESULT_FILE=".deploy_templete_result"
-# clear old config file and result file
-rm -rf .env
-rm -rf ${DEPLOY_TEMPLETE_RESULT_FILE}
-
-
-echo "start using config file: '.env' ..."
-
-cp ./config/deploy_templete .env
-
-source .env 
 
 # check if each item has a value set, otherwise the specified value will be assigned
 checkAndSetRole REGISTRY_MANAGER_OWNER ${INITIALIZER}

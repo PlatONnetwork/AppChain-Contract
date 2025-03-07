@@ -7,6 +7,21 @@ OWNER_KEY_STORE=$3
 OWNER_PASSWORD_FILE=$4
 
 
+
+export QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE=".quickstart_testnet_childchain_result"
+# clear old config file and result file
+rm -rf .env
+rm -rf ${QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE}
+
+
+echo "start using config file: '.env' ..."
+
+cp ./config/testnet_quickstart .env
+
+source .env
+
+
+
 export CREATER=$(cast wallet address --keystore ${CREATER_KEY_STORE} --password-file ${CREATER_PASSWORD_FILE})
 
 if [ $? -ne 0 ]
@@ -24,19 +39,6 @@ then
 fi
 
 
-
-
-export QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE=".quickstart_testnet_childchain_result"
-# clear old config file and result file
-rm -rf .env
-rm -rf ${QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE}
-
-
-echo "start using config file: '.env' ..."
-
-cp ./config/testnet_quickstart .env
-
-source .env 
 
 
 echo "begin quickstart testnet ..."
