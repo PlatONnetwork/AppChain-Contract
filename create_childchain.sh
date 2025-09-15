@@ -4,13 +4,18 @@
 CREATER_KEY_STORE=$1
 CREATER_PASSWORD_FILE=$2
 
-echo "start using config file: '.env' ..."
-
-source .env
 
 export CREATE_CHILDCHAIN_RESULT_FILE=".create_childchain_result"
-# clear old result file
+# clear old config file and result file
+rm -rf .env
 rm -rf ${CREATE_CHILDCHAIN_RESULT_FILE}
+
+
+echo "start using config file: '.env' ..."
+
+cp ./config/create_childchain .env
+
+source .env
 
 
 export CREATER=$(cast wallet address --keystore ${CREATER_KEY_STORE} --password-file ${CREATER_PASSWORD_FILE})
@@ -20,6 +25,8 @@ then
     echo "Failed to load creater wallet keystore"
     exit 1
 fi
+
+
 
 
 echo "start deploy contract ..."

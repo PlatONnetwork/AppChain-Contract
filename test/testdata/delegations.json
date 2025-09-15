@@ -1,0 +1,37 @@
+[
+   {
+      "delegationArr": [
+         {
+            "amount": 5000,
+            "vlidatorAddr": "0x18D80f8B8302D8Fc41D4239d06b18b6f201640A8"
+         },
+         {
+            "amount": 10000,
+            "vlidatorAddr": "0x987CAcA3842e1C13645172373bFbDEd25A6F59f2"
+         },
+         {
+            "amount": 2300,
+            "vlidatorAddr": "0x35E1EC7b136DeF2E2d561F7E003deE2CBEf3C4c9"
+         },
+         {
+            "amount": 600,
+            "vlidatorAddr": "0x5c8Fb7c7746417b551B953DEac5dE42E06871B2f"
+         }
+      ],
+      "delegatorAddr":"0x62953f9213f899f2A51680C2fBB4282a2591bfc8"
+      
+   },
+   {
+      "delegationArr": [
+         {
+            "amount": 74500,
+            "vlidatorAddr": "0x987CAcA3842e1C13645172373bFbDEd25A6F59f2"
+         },
+         {
+            "amount": 9508,
+            "vlidatorAddr": "0x5c8Fb7c7746417b551B953DEac5dE42E06871B2f"
+         }
+      ],
+      "delegatorAddr":"0xf22c7e0702483b876d22ebC6Ac0542C7ffF9A4Eb"
+   }
+]

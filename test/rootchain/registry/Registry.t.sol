@@ -2,12 +2,14 @@ pragma solidity ^0.8.20;
 
 import "forge-std/Test.sol";
 import "forge-std/console.sol";
+import "../../../src/common/LogicProxy.sol";
 import "../../../src/rootchain/registry/RegistryFactory.sol";
 import "../../../src/rootchain/ExitHelper.sol";
 import "../../../src/rootchain/staking/CustomChildChainManager.sol";
 import "../../../src/rootchain/staking/StakeManager.sol";
 import "../../../src/rootchain/deposit/DepositManager.sol";
 import "../../../src/rootchain/withdraw/WithdrawHandler.sol";
+import "../../../src/rootchain/gov/GovernanceHandler.sol";
 import "../../common/Constant.sol";
 
 contract RegistryTest is Constant, Test {
@@ -15,13 +17,18 @@ contract RegistryTest is Constant, Test {
     RegistryManager internal _registryManager;
 
     function setUp() public {
-        _registryManager = new RegistryManager();
+        vm.startPrank(admin);
+        RegistryManager _registryManagerImpl = new RegistryManager();
+        LogicProxy _registryManagerProxy = new LogicProxy(address(_registryManagerImpl));
+        _registryManager = RegistryManager(address(_registryManagerProxy));
         ExitHelper _exitHelper = new ExitHelper();
         CustomChildChainManager _customChildChainManager = new CustomChildChainManager();
         StakeManager _stakeManager = new StakeManager();
         DepositManager _depositManager = new DepositManager();
         WithdrawHandler _withdrawHandler = new WithdrawHandler();
+        GovernanceHandler _governanceHandler = new GovernanceHandler();
 
+        vm.stopPrank();
         // build RegistryFactory.InitializeParams
 
         RegistryFactory.InitializeParams memory initParams = RegistryFactory.InitializeParams(
@@ -30,7 +37,8 @@ contract RegistryTest is Constant, Test {
             address(_customChildChainManager),
             address(_stakeManager),
             address(_depositManager),
-            address(_withdrawHandler)
+            address(_withdrawHandler),
+            address(_governanceHandler)
         );
 
         // deploy RegistryFactory
@@ -59,6 +67,7 @@ contract RegistryTest is Constant, Test {
             childStakeHandler,
             childDepositHandler,
             childWithdrawManager,
+            childGovernanceManager,
             issuanceOption
         );
         // _registryFactory.createChildchain(option);
@@ -70,7 +79,8 @@ contract RegistryTest is Constant, Test {
             address childChainManager,
             address stakeManager,
             address depositManager,
-            address withdrawHandler
+            address withdrawHandler,
+            address governanceHandler
         ) = _registryFactory.createChildchain(12306, option, _genesisValidators);
 
         console.log("StateSender address:", stateSender);
@@ -80,5 +90,6 @@ contract RegistryTest is Constant, Test {
         console.log("StakeManager address:", stakeManager);
         console.log("DepositManager address:", depositManager);
         console.log("WithdrawHandler address:", withdrawHandler);
+        console.log("GovernanceHandler address:", governanceHandler);
     }
 }

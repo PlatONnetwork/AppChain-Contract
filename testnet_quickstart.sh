@@ -6,13 +6,21 @@ CREATER_PASSWORD_FILE=$2
 OWNER_KEY_STORE=$3
 OWNER_PASSWORD_FILE=$4
 
+
+
+export QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE=".quickstart_testnet_childchain_result"
+# clear old config file and result file
+rm -rf .env
+rm -rf ${QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE}
+
+
 echo "start using config file: '.env' ..."
+
+cp ./config/testnet_quickstart .env
 
 source .env
 
-export QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE=".quickstart_testnet_childchain_result"
-# clear old result file
-rm -rf ${QUICKSTART_TESTNET_CHILDCHAIN_RESULT_FILE}
+
 
 export CREATER=$(cast wallet address --keystore ${CREATER_KEY_STORE} --password-file ${CREATER_PASSWORD_FILE})
 
@@ -31,10 +39,12 @@ then
 fi
 
 
+
+
 echo "begin quickstart testnet ..."
 
-forge script script/testutil/DeployTestnetQuickStart.s.sol:DeployTestnetQuickStartScript --rpc-url $BLOCK_CHAIN_NET_RPC_URL --broadcast -vvvv  --via-ir  --legacy  --skip .t.sol \
- --keystore ${CREATER_KEY_STORE} --password-file ${CREATER_PASSWORD_FILE}  --sender $CREATER  --use solc:0.8.22 
+forge script script/testutil/DeployTestnetQuickStart.s.sol:DeployTestnetQuickStartScript --rpc-url ${BLOCK_CHAIN_NET_RPC_URL} --broadcast -vvvv  --via-ir  --legacy  --skip .t.sol \
+ --keystore ${CREATER_KEY_STORE} --password-file ${CREATER_PASSWORD_FILE}  --sender ${CREATER}  --use solc:0.8.22 
 
 if [ $? -ne 0 ]
 then
@@ -56,8 +66,8 @@ export TOKEN=${Token}
 # stake genesis validator ...
 echo "begin stake genesis validators ..."
 
-forge script script/testutil/StakeGenesisValidator.s.sol:StakeGenesisValidatorScript  --rpc-url $BLOCK_CHAIN_NET_RPC_URL --broadcast -vvvv  --legacy  --skip .t.sol \
- --keystore ${OWNER_KEY_STORE} --password-file ${OWNER_PASSWORD_FILE}  --sender $OWNER  --use solc:0.8.22
+forge script script/testutil/StakeGenesisValidator.s.sol:StakeGenesisValidatorScript  --rpc-url ${BLOCK_CHAIN_NET_RPC_URL} --broadcast -vvvv  --legacy  --skip .t.sol \
+ --keystore ${OWNER_KEY_STORE} --password-file ${OWNER_PASSWORD_FILE}  --sender ${OWNER}  --use solc:0.8.22
 
 if [ $? -ne 0 ]
 then

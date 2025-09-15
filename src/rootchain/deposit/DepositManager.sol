@@ -19,6 +19,10 @@ contract DepositManager is Context, IDepositManager, Initializable {
     address private _childDepositHandler; // DepositHandler address on ChildChain
     address private _exitHelper;
 
+    constructor() {
+        _disableInitializers(); // To prevent the implementation contract from being used.
+    }
+
     function initialize(
         address newRegistryManager,
         address newStateSender,

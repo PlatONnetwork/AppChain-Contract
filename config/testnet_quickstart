@@ -1,7 +1,7 @@
 BLOCK_CHAIN_NET_RPC_URL=https://devnet2openapi.platon.network/rpc
 
 ## create testnet child chian options:
-REGISTRY_FACTORY=0xb47B778295C57bD5c142B61466487EdA0A479110
+REGISTRY_FACTORY=0x1aa908eC54f598b84Ccd83C0016bA29683F60F63
 CHILDCHAIN_ID=12306
 MIN_STAKE=1000
 MIN_DELEGATE=10
@@ -11,7 +11,7 @@ CHILD_WITHDRAW_MANAGER=0x1000000000000000000000000000000000000008
 ISSUANCE_OPTION=1
 
 ## genesis validator key options (for checkpoint manager and stake manager):
-GENESIS_VALIDATORS_KEY_JSON_FILE="/testnetQuickStartGenesisValidatorKeys.json"
+GENESIS_VALIDATORS_KEY_JSON_FILE="/config/testnetQuickStartGenesisValidatorKeys.json"
 
 ## quick stake validator options:
 STAKE_OWNER=0xf22c7e0702483b876d22ebC6Ac0542C7ffF9A4Eb

@@ -36,6 +36,10 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
         _;
     }
 
+    constructor() {
+        _disableInitializers(); // To prevent the implementation contract from being used.
+    }
+
     function initialize(
         address newOwner,
         address newStakeManager,
@@ -83,9 +87,6 @@ contract CustomChildChainManager is Initializable, OwnableUpgradeable, ICustomCh
         _token.safeTransfer(to, balance);
     }
 
-    /**
-     * @inheritdoc ICustomChildChainManager
-     */
     function onL2StateReceive(uint256 id, address sender, bytes calldata data) external {
         require(msg.sender == _exitHelper, "CustomChildChainManager: ONLY_EXIT_HELPER");
         require(sender == _childStakeHandler, "CustomChildChainManager: ONLY_CHILD_STAKE_HANDLER");

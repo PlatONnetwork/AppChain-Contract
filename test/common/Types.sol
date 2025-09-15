@@ -7,3 +7,8 @@ struct ValidatorInfo {
     bytes pubKey; // ecdsa keySize: 64 bytes --- uint256[2] pubKey(x,y)
     uint256 stakeAmount;
 }
+
+struct ValidatorAddStakeOption {
+    uint256 amount;
+    address validatorAddr;
+}

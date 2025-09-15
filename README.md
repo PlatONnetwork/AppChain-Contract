@@ -24,12 +24,12 @@ This project was built using [Foundry](https://book.getfoundry.sh/). Refer to in
 - Install solidity extension https://marketplace.visualstudio.com/items?itemName=juanblanco.solidity
 - Navigate to a .sol file 
 - Right-click, select `Solidity: Change global compiler version (Remote)`
-- Select 0.7.6
+- Select 0.8.22
 - Install solhint extension https://marketplace.visualstudio.com/items?itemName=idrabenia.solidity-solhint
 
 ## Testing
 
-Run `runUnitTest.sh` to run test using installed forge cli.
+Run `run_test.sh` to run test using installed forge cli.
 
 
 ## Deployment

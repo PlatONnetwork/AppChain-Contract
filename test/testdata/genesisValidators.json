@@ -1,10 +1,23 @@
 [
     {
-        "blsKey":"0xb0de65dd04ed36c62875b8edf74cf990b4f7765d22bd5714da5787415a5add35b2a639a54c4f85a866363d0c647a85e6",
+        "blsKey":"0x8d84ba92dee53286d8e5fdb4faefb82c8b7587e8cd91d333350c4654f1368577ee652d0c58b33f539f647dae1b4be6e6",
         "commissionRate":10,
         "owner":"0x1eEEBc3900803a28ca6E68Eb98FDeCf98350D97B",
         "pubKey":"0xb7f68894c4c39af5d55a1d2a1ff133876dd34eebb159f47e2ada54b5810453619eb53b067cf2f5da736d329be24f9446691fd28ee9e4f39493ef7d79934c5fd5",
         "stakeAmount":200000000000
-        
+    },
+    {
+        "blsKey":"0xb0de65dd04ed36c62875b8edf74cf990b4f7765d22bd5714da5787415a5add35b2a639a54c4f85a866363d0c647a85e6",
+        "commissionRate":10,
+        "owner":"0x1eEEBc3900803a28ca6E68Eb98FDeCf98350D97B",
+        "pubKey":"0xb48094eaae30127d436b9b9de07b668093900f759bfc60822203070f3d9b20a10e81afb08791bf602964995ef52c419e3cce05ec7812139e993abba963d53a3e",
+        "stakeAmount":200000000000
+    },
+    {
+        "blsKey":"0x9530c91475b9101f21fbd151965fa718f14363205ec912e59c8c2e5c266fa8bef34b64adcfdbbcbfdb5b2d73fb7c2b04",
+        "commissionRate":10,
+        "owner":"0x1eEEBc3900803a28ca6E68Eb98FDeCf98350D97B",
+        "pubKey":"0x244c0606c84dff6ec466a2266bf27491527b1d13f80b84cc992d7394665c831e5570c6dfb32973818ab49d048d7b17de941817913d3e335dec8a47b7bc765b56",
+        "stakeAmount":200000000000
     }
 ]

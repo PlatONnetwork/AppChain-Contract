@@ -40,6 +40,7 @@ contract Constant {
     address constant emptyCheckpointManagerAddress = address(0);
     address constant emptyDepositManagerAddress = address(0);
     address constant emptyWithdrawManagerAddress = address(0);
+    address constant emptyGovernanceHandlerAddress = address(0);
 
     bytes constant emptyBytes = bytes("");
     string constant emptyStr = "";
@@ -68,6 +69,14 @@ contract Constant {
     address constant childStakeHandler = address(0x1000000000000000000000000000000000000006);
     address constant childDepositHandler = address(0x1000000000000000000000000000000000000008);
     address constant childWithdrawManager = address(0x1000000000000000000000000000000000000009);
+    address constant childGovernanceManager = address(0x100000000000000000000000000000000000000A);
+
+    bytes32 constant STAKE_SIG = keccak256("STAKE");
+    bytes32 constant ADDSTAKE_SIG = keccak256("ADDSTAKE");
+    bytes32 constant UNSTAKE_SIG = keccak256("UNSTAKE");
+    bytes32 constant SLASH_SIG = keccak256("SLASH");
+    bytes32 constant DELEGATE_SIG = keccak256("DELEGATE");
+    bytes32 constant UNDELEGATE_SIG = keccak256("UNDELEGATE");
 
     //
 }

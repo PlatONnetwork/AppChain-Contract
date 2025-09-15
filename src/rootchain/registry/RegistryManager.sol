@@ -16,6 +16,10 @@ contract RegistryManager is Initializable, OwnableUpgradeable, IRegistryManager,
         _;
     }
 
+    constructor() {
+        _disableInitializers(); // To prevent the implementation contract from being used.
+    }
+
     function initialize(address newOwner, address factory) public initializer {
         require(newOwner != address(0), "RegistryManager: INVALID_OWNER");
         require(factory != address(0) && Address.isContract(factory), "RegistryManager: INVALID_REGISTRY_FACTORY");
@@ -63,6 +67,10 @@ contract RegistryManager is Initializable, OwnableUpgradeable, IRegistryManager,
 
     function getWithdrawHandler(uint256 id) external view returns (address) {
         return _withdrawHandlerOf(id);
+    }
+
+    function getGovernanceManager(uint256 id) external view returns (address) {
+        return _governanceManagerOf(id);
     }
 
     function idFor(address _contract) external view override returns (uint256 id) {

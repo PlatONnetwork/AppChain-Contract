@@ -25,6 +25,10 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
         _;
     }
 
+    constructor() {
+        _disableInitializers(); // To prevent the implementation contract from being used.
+    }
+
     function initialize(address _registryManager, uint256 _minStake, uint256 _minDelegate) public initializer {
         registryManager = IRegistryManager(_registryManager);
         minStake = _minStake;
