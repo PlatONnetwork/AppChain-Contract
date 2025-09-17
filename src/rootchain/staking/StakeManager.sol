@@ -5,11 +5,13 @@ import "@openzeppelin-upgradeable/contracts/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts/utils/Context.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import "../../interfaces/rootchain/staking/IStakeManager.sol";
-import "./StakeManagerStakingData.sol";
 import "../../interfaces/rootchain/registry/IRegistryManager.sol";
+import "../../interfaces/rootchain/staking/ICustomChildChainManager.sol";
+import "../../interfaces/rootchain/staking/IChildChainManager.sol";
+import "../../interfaces/rootchain/staking/IStakeManager.sol";
 import "../registry/RegistryManager.sol";
 import "../../lib/UtilLib.sol";
+import "./StakeManagerStakingData.sol";
 
 contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStakingData {
     using SafeERC20 for IERC20;
@@ -39,6 +41,7 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
      * @inheritdoc IStakeManager
      */
     function stakeFor(ValidatorStake calldata stake) external {
+        require(_msgSender() == stake.owner,  "StakeManager: INVALID_STAKE_OWNER");
         require(stake.stakeAmount >= minStake, "StakeManager: INVALID_STAKE_AMOUNT");
         require(
             0 <= stake.commissionRate && stake.commissionRate <= MAX_COMMISION_RATE,
@@ -58,8 +61,9 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
 
     function addStake(address validator, uint256 amount) external {
         require(_stakeOf(validator) > 0, "StakeManager: INVALID_VALIDATOR");
-        _addStake(validator, amount);
         uint256 id = registryManager.idFor(address(this));
+        IERC20(registryManager.tokenOf(id)).safeTransferFrom(_msgSender(), address(this), amount);
+        _addStake(validator, amount);
         IChildChainManager manager = IChildChainManager(registryManager.getChildChainManager(id));
         manager.onAddStake(validator, amount);
         emit StakeAdded(validator, amount);
@@ -100,7 +104,7 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
      * @inheritdoc IStakeManager
      */
     function withdrawStake(address validator, address to, uint256 amount) external {
-        _withdrawStake(validator, to, amount);
+        _withdrawStake(validator, _msgSender(), to, amount);
     }
 
     /**
@@ -117,7 +121,9 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
         uint256 stake = _stakeOf(validator);
         if (amount > stake) amount = stake;
         _removeStake(validator, stake);
-        _withdrawStake(validator, _msgSender(), amount);
+        uint256 id = registryManager.idFor(address(this));
+        ICustomChildChainManager manager = ICustomChildChainManager(registryManager.getChildChainManager(id));
+        _withdrawStake(validator, manager.getValidator(validator).owner, _msgSender(), amount);
         emit StakeRemoved(validator, stake);
         emit ValidatorStakeSlashed(validator, amount);
     }
@@ -171,10 +177,12 @@ contract StakeManager is Context, IStakeManager, Initializable, StakeManagerStak
         amount = _validatorDelegationOf(validator);
     }
 
-    function _withdrawStake(address validator, address to, uint256 amount) private {
+    function _withdrawStake(address validator, address owner, address to, uint256 amount) private {
+        uint256 id = registryManager.idFor(address(this));
+        ICustomChildChainManager manager = ICustomChildChainManager(registryManager.getChildChainManager(id));
+        require(manager.getValidator(validator).owner == owner, "StakeManager: INVALID_STAKE_OWNER");
         _withdrawStake(validator, amount);
         // slither-disable-next-line reentrancy-events
-        uint256 id = registryManager.idFor(address(this));
         IERC20(registryManager.tokenOf(id)).safeTransfer(to, amount);
         emit StakeWithdrawn(validator, to, amount);
     }

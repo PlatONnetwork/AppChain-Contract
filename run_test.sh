@@ -1,3 +1,3 @@
 #!/bin/bash
 
-forge test  --use solc:0.8.22
+clear && forge test  --use solc:0.8.22
